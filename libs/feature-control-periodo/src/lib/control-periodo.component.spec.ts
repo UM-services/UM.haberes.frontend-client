@@ -428,6 +428,7 @@ describe('ControlPeriodoComponent', () => {
       montoFijoCargo: 0,
       horasReferenciaCargo: 18,
       basicoMaestroGrado: 750000,
+      codigoAdicionalDirectivo: 990,
       porcentajePresentismo: 20,
       porcentajeAdicionalCarrera: 10,
       garantia: 0,
