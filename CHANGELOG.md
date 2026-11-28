@@ -1,5 +1,15 @@
 # Changelog
 
+## [0.33.0] - 2026-11-28
+
+### Added
+
+- **feat(`feature-control-periodo`):** los parámetros ETEC del período suman el **Código del adicional directivo** (`codigoAdicionalDirectivo`), que referencia el `codigo_id` de la liquidación creado o elegido en **Códigos**; `0` o vacío indica que el período no liquida el adicional. El campo se incorpora a `ControlEtec` / `ControlEtecRequest`, se persiste con el resto del control del período y el nuevo tipo de campo `codigo` lo muestra en el resumen como `Código <n>` o *Sin configurar* en lugar del formato numérico.
+
+### Tests
+
+- `control-periodo.component.spec.ts` / `control-periodo.service.spec.ts`: los fixtures del control ETEC incluyen `codigoAdicionalDirectivo`.
+
 ## [0.32.0] - 2026-11-27
 
 ### Added
