@@ -52,6 +52,7 @@ describe('ImputacionIndividualComponent', () => {
   };
 
   beforeEach(() => {
+    sessionStorage.clear();
     TestBed.configureTestingModule({
       providers: [
         provideHttpClient(),

@@ -5,6 +5,7 @@ import { TestBed } from '@angular/core/testing';
 
 import { AuthService, Persona } from './auth.service';
 import { ChangePasswordRequest } from './auth.models';
+import { guardarLegajoActivo, leerLegajoActivo } from '../persona/legajo-activo.storage';
 
 const SESSION_KEY = 'haberes_user';
 
@@ -58,6 +59,7 @@ describe('AuthService', () => {
 
   beforeEach(() => {
     localStorage.clear();
+    sessionStorage.clear();
   });
 
   afterEach(() => http.verify());
@@ -236,10 +238,13 @@ describe('AuthService', () => {
     http.expectOne('/api/haberes/core/persona/123').flush(persona);
     http.expectOne('/api/haberes/core/usuario/123').flush({ legajoId: 123, usuarioId: 7 });
 
+    guardarLegajoActivo({ version: 1, legajoId: 2559, apellidoNombre: 'Pérez, Ana' });
+
     service.logout();
 
     expect(localStorage.getItem(SESSION_KEY)).toBeNull();
     expect(service.currentUserValue).toBeNull();
+    expect(leerLegajoActivo()).toBeNull();
   });
 
   it('un administrador puede simular otra facultad sin cambiar la sesión', () => {

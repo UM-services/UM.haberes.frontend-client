@@ -1,6 +1,6 @@
 import { Routes } from '@angular/router';
 import { SIN_ACCESO_RUTA, authGuard, moduloGuard, permisoRutaGuard, unauthGuard } from '@haberes/shared-api';
-import { NoAccesoComponent } from '@haberes/ui-layout';
+import { NoAccesoComponent } from '@haberes/ui-layout/no-acceso';
 
 /** Novedades es un módulo de facultad: sólo entra un usuario con facultad asignada. */
 const DATOS_MODULO = { requireFacultadId: true } as const;

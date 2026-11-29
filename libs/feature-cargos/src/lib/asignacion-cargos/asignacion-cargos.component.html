@@ -25,19 +25,12 @@
           (seleccionada)="onPersonaSeleccionada($event)"
         />
       </div>
-      <div class="md:col-span-3">
-        <label for="ac-legajo" class="um-label">Legajo</label>
-        <input id="ac-legajo" type="text" inputmode="numeric" [ngModel]="legajoInput()"
-               (ngModelChange)="legajoInput.set($event)"
-               (keyup.enter)="buscarPorLegajo()" (blur)="buscarPorLegajo()"
-               class="um-input font-mono tabular-nums" placeholder="Número de legajo">
-      </div>
-      <div class="md:col-span-3">
-        <label for="ac-documento" class="um-label">Documento</label>
-        <input id="ac-documento" type="text" inputmode="numeric" [ngModel]="documentoInput()"
-               (ngModelChange)="documentoInput.set($event)"
-               (keyup.enter)="buscarPorDocumento()" (blur)="buscarPorDocumento()"
-               class="um-input font-mono tabular-nums" placeholder="Número de documento">
+      <div class="md:col-span-6">
+        <ui-persona-exacta
+          [persona]="persona()"
+          (seleccionada)="onPersonaSeleccionada($event)"
+          (errorBusqueda)="error.set($event)"
+        />
       </div>
     </div>
 

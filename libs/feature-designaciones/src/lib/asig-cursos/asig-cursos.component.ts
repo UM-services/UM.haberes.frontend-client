@@ -2,8 +2,8 @@ import { Component, inject, signal, computed, effect, OnInit, ViewChild, ChangeD
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { AsignacionCursosService, CargoPayload, CursoPayload, CursoResumen, FacultadResumen, NivelResumen } from './asig-cursos.service';
-import { AuthService, Persona, mensajeDeError } from '@haberes/shared-api';
-import { PersonaSearchComponent } from '@haberes/ui-layout';
+import { AuthService, LegajoActivoService, Persona, mensajeDeError } from '@haberes/shared-api';
+import { PersonaExactaComponent, PersonaSearchComponent } from '@haberes/ui-layout';
 import { HttpErrorResponse } from '@angular/common/http';
 import { Subject, debounceTime, distinctUntilChanged, switchMap, of, tap, catchError, forkJoin, finalize } from 'rxjs';
 
@@ -11,12 +11,13 @@ import { Subject, debounceTime, distinctUntilChanged, switchMap, of, tap, catchE
   selector: 'haberes-asig-cursos',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.Eager,
-  imports: [CommonModule, FormsModule, PersonaSearchComponent],
+  imports: [CommonModule, FormsModule, PersonaSearchComponent, PersonaExactaComponent],
   templateUrl: './asig-cursos.component.html'
 })
 export class AsigCursosComponent implements OnInit {
   private readonly service = inject(AsignacionCursosService);
   private readonly auth = inject(AuthService);
+  private readonly legajoActivo = inject(LegajoActivoService);
 
   /**
    * Facultad explícita. Sin valor se usa la de la sesión; si tampoco hay, la
@@ -129,6 +130,13 @@ export class AsigCursosComponent implements OnInit {
     ).subscribe(data => {
       this.cursos.set(data);
       this.isLoading.set(false);
+    });
+
+    // Restaura la persona con la que se venía trabajando en otra opción.
+    this.legajoActivo.restaurar().subscribe((persona) => {
+      if (persona) {
+        this.onDocente(persona);
+      }
     });
   }
 
@@ -374,6 +382,9 @@ export class AsigCursosComponent implements OnInit {
   // Búsqueda de personas: el buscador estándar entrega la persona ya recargada por legajo.
   onDocente(persona: Persona | null) {
     this.personaSeleccionada.set(persona);
+    if (persona) {
+      this.legajoActivo.fijar(persona);
+    }
   }
 
   // Interacción Grilla Central
@@ -387,7 +398,7 @@ export class AsigCursosComponent implements OnInit {
     this.cargoAltaSeleccionado.set(cargo.cargoTipoId);
     this.horasSemanales.set(cargo.horasSemanales);
     this.desarraigo.set(cargo.desarraigo === 1);
-    if (cargo.persona) this.personaSeleccionada.set(cargo.persona as Persona);
+    if (cargo.persona) this.onDocente(cargo.persona as Persona);
   }
 
   // LÓGICA DE NEGOCIO (Alta / Cambio / Reemplazo) -> Botón "+" Izquierdo

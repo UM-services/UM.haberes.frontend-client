@@ -1,6 +1,6 @@
 import { Route, Routes } from '@angular/router';
 import { SIN_ACCESO_RUTA, authGuard, moduloGuard, permisoRutaGuard, unauthGuard } from '@haberes/shared-api';
-import { NoAccesoComponent } from '@haberes/ui-layout';
+import { NoAccesoComponent } from '@haberes/ui-layout/no-acceso';
 import { RUTAS_MIGRADAS, TODAS_LAS_OPCIONES } from './menu-options.data';
 
 /** Liquidación es un módulo global: sólo entra un usuario sin facultad asignada. */

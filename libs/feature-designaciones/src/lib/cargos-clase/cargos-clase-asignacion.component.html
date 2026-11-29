@@ -60,6 +60,14 @@
           </div>
         }
       </div>
+
+      <div class="md:col-span-6">
+        <ui-persona-exacta
+          [persona]="persona()"
+          (seleccionada)="onPersona($event)"
+          (errorBusqueda)="error.set($event)"
+        />
+      </div>
     </div>
   </div>
 

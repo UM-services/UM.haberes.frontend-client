@@ -81,6 +81,14 @@
         <span class="text-xs">Imprimir revisados</span>
       </button>
     </div>
+
+    <div class="w-full">
+      <ui-persona-exacta
+        [persona]="personaSeleccionada()"
+        (seleccionada)="seleccionarPersona($event)"
+        (errorBusqueda)="error.set($event)"
+      />
+    </div>
   </div>
 
   @if (error()) {
