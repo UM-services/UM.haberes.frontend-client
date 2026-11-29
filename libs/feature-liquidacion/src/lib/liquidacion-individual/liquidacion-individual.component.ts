@@ -1,12 +1,18 @@
-import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, ViewChild, computed, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { HttpErrorResponse } from '@angular/common/http';
 import { Router } from '@angular/router';
-import { take } from 'rxjs';
+import { Subject, catchError, of, switchMap, take } from 'rxjs';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 
 import { AuthService, LegajoActivoService, Persona, periodoTexto } from '@haberes/shared-api';
-import { PersonaExactaComponent, PersonaSearchComponent } from '@haberes/ui-layout';
+import {
+  OpcionAutocomplete,
+  PersonaExactaComponent,
+  PersonaSearchComponent,
+  UiAutocompleteComponent
+} from '@haberes/ui-layout';
 
 import { LiquidacionIndividualService } from './liquidacion-individual.service';
 import {
@@ -30,7 +36,7 @@ import {
   selector: 'haberes-liquidacion-individual',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.Eager,
-  imports: [CommonModule, FormsModule, PersonaSearchComponent, PersonaExactaComponent],
+  imports: [CommonModule, FormsModule, PersonaSearchComponent, PersonaExactaComponent, UiAutocompleteComponent],
   templateUrl: './liquidacion-individual.component.html'
 })
 export class LiquidacionIndividualComponent {
@@ -51,11 +57,30 @@ export class LiquidacionIndividualComponent {
   error = signal<string | null>(null);
   exito = signal<string | null>(null);
 
-  codigoTexto = signal<string>('');
   codigos = signal<CodigoBusqueda[]>([]);
+  buscandoCodigos = signal<boolean>(false);
   codigoSeleccionado = signal<CodigoBusqueda | null>(null);
   importeTexto = signal<string>('');
   observaciones = signal<string>('');
+
+  /** El buscador sólo entrega la fila; el alta necesita el `CodigoBusqueda` completo. */
+  readonly opcionesCodigos = computed<OpcionAutocomplete[]>(() =>
+    this.codigos().map((codigo) => ({
+      id: codigo.codigoId,
+      etiqueta: String(codigo.codigoId),
+      detalle: codigo.nombre,
+      monoEtiqueta: true
+    }))
+  );
+
+  /** Texto que queda en el campo al elegir ("código - nombre", igual que el legacy). */
+  readonly formatearCodigo = (opcion: OpcionAutocomplete): string =>
+    opcion.detalle ? `${opcion.etiqueta} - ${opcion.detalle}` : opcion.etiqueta;
+
+  @ViewChild(UiAutocompleteComponent) codigoAutocomplete?: UiAutocompleteComponent;
+
+  /** Consultas de códigos serializadas: el último término gana (no hay respuestas fuera de orden). */
+  private readonly consultasCodigos = new Subject<string>();
 
   legajoSolicitante = signal<number | null>(null);
 
@@ -141,6 +166,21 @@ export class LiquidacionIndividualComponent {
         this.seleccionarPersona(persona);
       }
     });
+
+    // Sólo la última búsqueda de códigos puede escribir resultados.
+    this.consultasCodigos
+      .pipe(
+        switchMap((termino) =>
+          termino.length >= 2
+            ? this.liquidacion.buscarCodigos(termino).pipe(catchError(() => of<CodigoBusqueda[]>([])))
+            : of<CodigoBusqueda[]>([])
+        ),
+        takeUntilDestroyed()
+      )
+      .subscribe((codigos) => {
+        this.codigos.set(codigos);
+        this.buscandoCodigos.set(false);
+      });
   }
 
   onPersonaSeleccionada(persona: Persona | null): void {
@@ -310,22 +350,18 @@ export class LiquidacionIndividualComponent {
     });
   }
 
-  buscarCodigos(): void {
-    const termino = this.codigoTexto().trim();
+  buscarCodigos(termino: string): void {
     this.codigoSeleccionado.set(null);
-    if (termino.length < 1) {
-      this.codigos.set([]);
-      return;
-    }
-    this.liquidacion.buscarCodigos(termino).subscribe({
-      next: (codigos) => this.codigos.set(codigos),
-      error: () => this.codigos.set([])
-    });
+    this.buscandoCodigos.set(termino.length >= 2);
+    this.consultasCodigos.next(termino);
   }
 
-  seleccionarCodigo(codigo: CodigoBusqueda): void {
+  seleccionarCodigo(opcion: OpcionAutocomplete): void {
+    const codigo = this.codigos().find((candidato) => candidato.codigoId === opcion.id);
+    if (!codigo) {
+      return;
+    }
     this.codigoSeleccionado.set(codigo);
-    this.codigoTexto.set(`${codigo.codigoId} - ${codigo.nombre}`);
     this.codigos.set([]);
   }
 
@@ -431,9 +467,10 @@ export class LiquidacionIndividualComponent {
   }
 
   private limpiarEditor(): void {
-    this.codigoTexto.set('');
+    this.codigoAutocomplete?.limpiar();
     this.codigoSeleccionado.set(null);
     this.codigos.set([]);
+    this.buscandoCodigos.set(false);
     this.importeTexto.set('');
     this.observaciones.set('');
   }
