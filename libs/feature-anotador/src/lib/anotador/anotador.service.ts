@@ -2,6 +2,8 @@ import { Injectable, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
 
+import { AnotadorRow } from './anotador.models';
+
 /**
  * Anotaciones de las facultades.
  *
@@ -16,26 +18,26 @@ export class AnotadorService {
   private readonly acreditacionUrl = '/api/haberes/core/acreditacion';
   private readonly reportUrl = '/api/haberes/report/anotador';
 
-  getPendientes(facultadId: number, anho: number, mes: number): Observable<any[]> {
-    return this.http.get<any[]>(this.baseUrl + '/pendientefacultad/' + facultadId + '/' + anho + '/' + mes);
+  getPendientes(facultadId: number, anho: number, mes: number): Observable<AnotadorRow[]> {
+    return this.http.get<AnotadorRow[]>(this.baseUrl + '/pendientefacultad/' + facultadId + '/' + anho + '/' + mes);
   }
 
-  getRevisados(facultadId: number, anho: number, mes: number): Observable<any[]> {
-    return this.http.get<any[]>(this.baseUrl + '/revisadofacultad/' + facultadId + '/' + anho + '/' + mes);
+  getRevisados(facultadId: number, anho: number, mes: number): Observable<AnotadorRow[]> {
+    return this.http.get<AnotadorRow[]>(this.baseUrl + '/revisadofacultad/' + facultadId + '/' + anho + '/' + mes);
   }
 
   /** Pendientes de todas las facultades (módulo global). */
-  getPendientesPeriodo(anho: number, mes: number): Observable<any[]> {
-    return this.http.get<any[]>(this.baseUrl + '/pendiente/' + anho + '/' + mes);
+  getPendientesPeriodo(anho: number, mes: number): Observable<AnotadorRow[]> {
+    return this.http.get<AnotadorRow[]>(this.baseUrl + '/pendiente/' + anho + '/' + mes);
   }
 
   /** Revisadas de todas las facultades (módulo global). */
-  getRevisadosPeriodo(anho: number, mes: number): Observable<any[]> {
-    return this.http.get<any[]>(this.baseUrl + '/revisado/' + anho + '/' + mes);
+  getRevisadosPeriodo(anho: number, mes: number): Observable<AnotadorRow[]> {
+    return this.http.get<AnotadorRow[]>(this.baseUrl + '/revisado/' + anho + '/' + mes);
   }
 
-  getHistorial(legajoId: number): Observable<any[]> {
-    return this.http.get<any[]>(this.baseUrl + '/legajo/' + legajoId);
+  getHistorial(legajoId: number): Observable<AnotadorRow[]> {
+    return this.http.get<AnotadorRow[]>(this.baseUrl + '/legajo/' + legajoId);
   }
 
   getAcreditacion(anho: number, mes: number): Observable<any> {

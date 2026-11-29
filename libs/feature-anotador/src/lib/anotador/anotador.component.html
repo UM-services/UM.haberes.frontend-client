@@ -14,12 +14,12 @@
       <div>
         <label for="mes-input" class="um-label">Mes</label>
         <input id="mes-input" type="number" [(ngModel)]="mes"
-               class="um-input w-16 text-center font-medium">
+               class="um-input w-16 text-center font-medium tabular-nums">
       </div>
       <div>
         <label for="anho-input" class="um-label">Año</label>
         <input id="anho-input" type="number" [(ngModel)]="anho"
-               class="um-input w-20 text-center font-medium">
+               class="um-input w-20 text-center font-medium tabular-nums">
       </div>
       <div class="flex gap-1">
         <button (click)="cambiarMes(-1)" class="um-btn-secondary p-2" aria-label="Mes anterior">
@@ -90,17 +90,17 @@
     <div class="um-card border-emerald-200 bg-emerald-50 text-emerald-700 text-xs font-medium shrink-0">{{ exito() }}</div>
   }
 
-  <!-- Contenedor Principal: Split View -->
+  <!-- Contenedor Principal: Bandeja + Detalle de la novedad -->
   <div class="flex-1 flex flex-col md:flex-row gap-4 min-h-[420px] md:min-h-0 overflow-hidden">
-    <!-- Panel Izquierdo: Lista de Personal con Solicitudes -->
-    <div class="w-full md:w-80 flex flex-col bg-white rounded-lg border border-um-border shadow-sm overflow-hidden shrink-0">
+    <!-- Panel Izquierdo: bandeja de novedades -->
+    <div class="w-full md:w-[22rem] flex flex-col bg-white rounded-lg border border-um-border shadow-sm overflow-hidden shrink-0">
       <div class="p-1.5 bg-um-surface border-b border-um-border flex gap-1">
-        <button (click)="cambiarTab('pendientes')" 
+        <button (click)="cambiarTab('pendientes')"
                 [class.bg-white]="activeTab() === 'pendientes'"
                 [class.shadow-sm]="activeTab() === 'pendientes'"
                 [class.text-um-primary]="activeTab() === 'pendientes'"
                 [class.font-bold]="activeTab() === 'pendientes'"
-                class="flex-1 py-1.5 text-xs rounded transition-all text-um-muted hover:text-um-ink cursor-pointer">
+                class="flex-1 py-1.5 text-xs rounded transition-all text-um-muted hover:text-um-ink cursor-pointer tabular-nums">
           Pendientes ({{ pendientes().length }})
         </button>
         <button (click)="cambiarTab('revisados')"
@@ -108,79 +108,117 @@
                 [class.shadow-sm]="activeTab() === 'revisados'"
                 [class.text-emerald-800]="activeTab() === 'revisados'"
                 [class.font-bold]="activeTab() === 'revisados'"
-                class="flex-1 py-1.5 text-xs rounded transition-all text-um-muted hover:text-um-ink cursor-pointer">
-          Revisados ({{ revisados().length }})
+                class="flex-1 py-1.5 text-xs rounded transition-all text-um-muted hover:text-um-ink cursor-pointer tabular-nums">
+          Revisadas ({{ revisados().length }})
         </button>
+      </div>
+
+      <div class="px-2 pt-2">
+        <div class="relative">
+          <svg xmlns="http://www.w3.org/2000/svg" class="pointer-events-none absolute left-2 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-um-muted" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-4.35-4.35M17 10.5a6.5 6.5 0 11-13 0 6.5 6.5 0 0113 0z" />
+          </svg>
+          <input [(ngModel)]="filtroBandeja" type="search"
+                 aria-label="Filtrar la bandeja de novedades"
+                 placeholder="Filtrar docente, legajo o texto..."
+                 class="um-input pl-7 pr-2 py-1.5 text-xs">
+        </div>
+        @if (filtrando()) {
+          <p class="mt-1 text-[10px] text-um-muted tabular-nums">
+            {{ activeTab() === 'pendientes' ? pendientesFiltrados().length : revisadosFiltrados().length }} de
+            {{ activeTab() === 'pendientes' ? pendientes().length : revisados().length }} novedades
+          </p>
+        }
       </div>
 
       <div class="flex-1 overflow-y-auto p-2 space-y-1 custom-scrollbar">
         @if (isLoadingList()) {
           <div class="py-10 text-center">
              <div class="animate-spin h-5 w-5 border-2 border-um-primary border-t-transparent rounded-full mx-auto mb-2"></div>
-             <span class="text-xs text-um-muted">Cargando personal...</span>
+             <span class="text-xs text-um-muted">Cargando novedades...</span>
           </div>
         }
+
         @if (activeTab() === 'pendientes') {
-          @for (item of pendientes(); track item.anotadorId) {
-            <div (click)="seleccionarAnotacion(item)"
-                 (keyup.enter)="seleccionarAnotacion(item)"
-                 tabindex="0"
-                 role="button"
-                 [class.border-um-primary]="anotadorSeleccionado()?.anotadorId === item.anotadorId"
-                 [class.bg-um-selected]="anotadorSeleccionado()?.anotadorId === item.anotadorId"
-                 class="p-2.5 border border-um-border rounded hover:bg-um-surface cursor-pointer transition-colors group">
-              <p class="text-xs font-semibold text-um-ink truncate group-hover:text-um-primary">
-                {{ item.persona?.apellidoNombre || ('Legajo ' + item.legajoId) }}
-              </p>
-              <div class="flex justify-between items-center mt-1 gap-1">
-                <span class="text-[13px] font-mono tabular-nums text-um-text">#{{ item.legajoId }}</span>
+          @for (item of pendientesFiltrados(); track item.anotadorId) {
+            <button type="button" (click)="seleccionarAnotacion(item)"
+                    [class.border-um-primary]="esSeleccionada(item)"
+                    [class.border-um-border]="!esSeleccionada(item)"
+                    [class.bg-um-selected]="esSeleccionada(item)"
+                    [class.ring-1]="esSeleccionada(item)"
+                    [class.ring-um-primary]="esSeleccionada(item)"
+                    class="block w-full text-left p-2.5 border rounded hover:border-um-primary cursor-pointer transition-colors">
+              <div class="flex items-baseline justify-between gap-2">
+                <div class="text-xs font-semibold text-um-ink truncate">
+                  {{ item.persona?.apellidoNombre || ('Legajo ' + item.legajoId) }}
+                </div>
+                <span class="text-[11px] font-mono tabular-nums text-um-text shrink-0">#{{ item.legajoId }}</span>
+              </div>
+              <div class="mt-1 text-[11px] leading-snug text-um-text line-clamp-2">{{ item.anotacion || '—' }}</div>
+              <div class="mt-1.5 flex items-center justify-between gap-1">
                 @if (esGlobal()) {
-                  <span class="text-[10px] text-um-muted truncate">{{ item.facultad?.reducido || item.facultad?.nombre }}</span>
+                  <span class="text-[10px] text-um-muted truncate">{{ nombreFacultad(item) }}</span>
                 }
-                <span class="px-1.5 py-0.5 bg-amber-50 text-amber-800 border border-amber-200 text-[10px] font-semibold rounded">
-                  PENDIENTE
+                <span class="px-1.5 py-0.5 bg-amber-50 text-amber-800 border border-amber-200 text-[10px] font-semibold rounded uppercase whitespace-nowrap">
+                  Pendiente
                 </span>
               </div>
-            </div>
+            </button>
           }
         }
+
         @if (activeTab() === 'revisados') {
-          @for (item of revisados(); track item.anotadorId) {
-            <div (click)="seleccionarAnotacion(item)"
-                 (keyup.enter)="seleccionarAnotacion(item)"
-                 tabindex="0"
-                 role="button"
-                 [class.border-emerald-500]="anotadorSeleccionado()?.anotadorId === item.anotadorId"
-                 [class.bg-emerald-50/60]="anotadorSeleccionado()?.anotadorId === item.anotadorId"
-                 class="p-2.5 border border-um-border rounded hover:bg-um-surface cursor-pointer transition-colors group">
-              <p class="text-xs font-semibold text-um-ink truncate group-hover:text-emerald-700">
-                {{ item.persona?.apellidoNombre || ('Legajo ' + item.legajoId) }}
-              </p>
-              <div class="flex justify-between items-center mt-1 gap-1">
-                <span class="text-[13px] font-mono tabular-nums text-um-text">#{{ item.legajoId }}</span>
+          @for (item of revisadosFiltrados(); track item.anotadorId) {
+            <button type="button" (click)="seleccionarAnotacion(item)"
+                    [class.border-um-primary]="esSeleccionada(item)"
+                    [class.border-um-border]="!esSeleccionada(item)"
+                    [class.bg-um-selected]="esSeleccionada(item)"
+                    [class.ring-1]="esSeleccionada(item)"
+                    [class.ring-um-primary]="esSeleccionada(item)"
+                    class="block w-full text-left p-2.5 border rounded hover:border-um-primary cursor-pointer transition-colors">
+              <div class="flex items-baseline justify-between gap-2">
+                <div class="text-xs font-semibold text-um-ink truncate">
+                  {{ item.persona?.apellidoNombre || ('Legajo ' + item.legajoId) }}
+                </div>
+                <span class="text-[11px] font-mono tabular-nums text-um-text shrink-0">#{{ item.legajoId }}</span>
+              </div>
+              <div class="mt-1 text-[11px] leading-snug text-um-text line-clamp-2">{{ item.anotacion || '—' }}</div>
+              <div class="mt-1.5 flex items-center justify-between gap-1">
                 @if (esGlobal()) {
-                  <span class="text-[10px] text-um-muted truncate">{{ item.facultad?.reducido || item.facultad?.nombre }}</span>
+                  <span class="text-[10px] text-um-muted truncate">{{ nombreFacultad(item) }}</span>
                 }
-                <span [class.bg-green-50]="item.autorizado" [class.text-green-800]="item.autorizado" [class.border-green-200]="item.autorizado"
-                      [class.bg-red-50]="item.rechazado" [class.text-red-800]="item.rechazado" [class.border-red-200]="item.rechazado"
-                      class="px-1.5 py-0.5 text-[10px] font-semibold rounded border uppercase">
-                  {{ item.autorizado ? 'Autorizado' : (item.rechazado ? 'Rechazado' : 'Revisado') }}
+                <span class="px-1.5 py-0.5 text-[10px] font-semibold rounded border uppercase whitespace-nowrap"
+                      [ngClass]="clasesEstado(item)">
+                  {{ etiquetaEstado(estadoDe(item)) }}
                 </span>
               </div>
-            </div>
+            </button>
+          }
+        }
+
+        @if (!isLoadingList()) {
+          @if (activeTab() === 'pendientes' && pendientesFiltrados().length === 0) {
+            <p class="px-2 py-8 text-center text-xs text-um-muted italic">
+              {{ filtrando() ? 'Ninguna novedad pendiente coincide con el filtro.' : 'No hay novedades pendientes en el período.' }}
+            </p>
+          }
+          @if (activeTab() === 'revisados' && revisadosFiltrados().length === 0) {
+            <p class="px-2 py-8 text-center text-xs text-um-muted italic">
+              {{ filtrando() ? 'Ninguna novedad revisada coincide con el filtro.' : 'Todavía no hay novedades revisadas en el período.' }}
+            </p>
           }
         }
       </div>
     </div>
 
-    <!-- Panel Derecho: Historial y Redacción de Anotaciones -->
+    <!-- Panel Derecho: historial del docente y resolución de la novedad -->
     <div class="flex-1 flex flex-col min-w-0">
       <div class="flex-1 bg-white rounded-t-lg border-x border-t border-um-border shadow-sm flex flex-col overflow-hidden min-h-0">
         <div class="px-4 py-3 bg-um-surface border-b border-um-border flex justify-between items-center shrink-0">
           <div class="min-w-0">
             <div class="flex flex-wrap items-center gap-2">
               <h3 class="text-sm font-bold text-um-ink truncate">
-                {{ personaSeleccionada()?.apellidoNombre || 'Seleccione un docente de la lista o buscador' }}
+                {{ personaSeleccionada()?.apellidoNombre || 'Seleccione una novedad o busque un docente' }}
               </h3>
               @if (personaSeleccionada(); as persona) {
                 <span class="font-mono text-base font-bold tabular-nums text-um-primary bg-um-selected px-2.5 py-1 rounded">
@@ -189,7 +227,9 @@
               }
             </div>
             @if (personaSeleccionada()) {
-              <p class="text-[11px] text-um-muted">Historial de novedades y anotaciones de liquidación</p>
+              <p class="text-[11px] text-um-muted">
+                Historial de novedades del legajo · período {{ mes() }}/{{ anho() }}
+              </p>
             }
           </div>
           @if (!esGlobal() && !canAdd()) {
@@ -200,68 +240,199 @@
         </div>
 
         <div class="flex-1 overflow-y-auto p-4 space-y-3.5 custom-scrollbar bg-um-surface/30">
-          @for (h of historial(); track (h.id || $index)) {
-            <div class="flex flex-col gap-1.5 max-w-2xl">
-              <!-- Comentario Solicitante -->
-              <div class="bg-white p-3.5 rounded border border-um-border shadow-sm">
-                <div class="flex items-center justify-between text-[11px] text-um-muted mb-2 pb-1.5 border-b border-um-border">
-                  <div class="flex items-center gap-1.5 font-medium">
-                    <span class="text-um-ink font-semibold">{{ h.user }}</span>
-                    <span>&bull;</span>
-                    <span class="font-mono text-um-muted">{{ h.mes }}/{{ h.anho }}</span>
-                  </div>
-                  <span [class.bg-amber-50]="h.pendiente" [class.text-amber-800]="h.pendiente" [class.border-amber-200]="h.pendiente"
-                        [class.bg-green-50]="h.autorizado" [class.text-green-800]="h.autorizado" [class.border-green-200]="h.autorizado"
-                        [class.bg-red-50]="h.rechazado" [class.text-red-800]="h.rechazado" [class.border-red-200]="h.rechazado"
-                        class="px-2 py-0.5 text-[10px] font-semibold uppercase rounded border">
-                    {{ h.autorizado ? 'Aprobado' : (h.rechazado ? 'Rechazado' : 'Pendiente') }}
-                  </span>
-                </div>
-                <p class="text-xs text-um-text whitespace-pre-wrap leading-relaxed">{{ h.anotacion }}</p>
-                
-                <!-- Respuesta Threaded / Anidada -->
-                @if (h.respuesta) {
-                  <div class="mt-3 p-3 bg-um-selected border-l-2 border-um-primary rounded-r">
-                    <span class="text-[10px] font-bold text-um-primary uppercase tracking-wider block mb-1">Respuesta Central de Haberes:</span>
-                    <p class="text-xs text-um-ink leading-relaxed font-medium">{{ h.respuesta }}</p>
-                  </div>
-                }
-              </div>
+          @if (!personaSeleccionada()) {
+            <div class="h-full flex flex-col items-center justify-center gap-1 py-12 text-center">
+              <p class="text-xs font-semibold text-um-text">Ninguna novedad seleccionada</p>
+              <p class="text-xs text-um-muted max-w-xs">
+                Elija una novedad de la bandeja para ver su texto completo y el historial del docente.
+              </p>
             </div>
           }
-          @if (historial().length === 0 && personaSeleccionada()) {
-            <div class="py-12 text-center text-um-muted text-xs italic">
-              No hay anotaciones registradas para el docente en este período.
-            </div>
+
+          @if (personaSeleccionada()) {
+            @if (isLoadingHistory()) {
+              <div class="py-6 text-center">
+                <div class="animate-spin h-4 w-4 border-2 border-um-primary border-t-transparent rounded-full mx-auto mb-2"></div>
+                <span class="text-[11px] text-um-muted">Cargando historial...</span>
+              </div>
+            }
+
+            @if (!isLoadingHistory() && historialPeriodo().length > 0) {
+              <div>
+                <div class="um-eyebrow mb-2">Período {{ mes() }}/{{ anho() }}</div>
+                <div class="space-y-2">
+                  @for (h of historialPeriodo(); track h.anotadorId) {
+                    <div (click)="seleccionarDesdeHistorial(h)"
+                         (keyup.enter)="seleccionarDesdeHistorial(h)"
+                         [attr.tabindex]="esGlobal() ? 0 : null"
+                         [attr.role]="esGlobal() ? 'button' : null"
+                         [class.cursor-pointer]="esGlobal()"
+                         [ngClass]="esSeleccionada(h) ? 'border-um-primary ring-1 ring-um-primary bg-um-selected/50' : 'border-um-border bg-white'"
+                         class="p-3.5 rounded border shadow-sm transition-colors">
+                      <div class="flex items-start justify-between gap-2 text-[11px] text-um-muted mb-2 pb-1.5 border-b border-um-border">
+                        <div class="flex flex-wrap items-center gap-1.5 font-medium min-w-0">
+                          <span class="text-um-ink font-semibold truncate">{{ h.user }}</span>
+                          <span>&bull;</span>
+                          <span class="font-mono tabular-nums">{{ h.mes }}/{{ h.anho }}</span>
+                          @if (esGlobal() && nombreFacultad(h)) {
+                            <span>&bull;</span>
+                            <span class="truncate">{{ nombreFacultad(h) }}</span>
+                          }
+                          @if (esSeleccionada(h)) {
+                            <span class="px-1.5 py-0.5 rounded bg-um-primary text-white text-[9px] font-bold uppercase tracking-wider">
+                              En revisión
+                            </span>
+                          }
+                        </div>
+                        <span class="px-2 py-0.5 text-[10px] font-semibold uppercase rounded border whitespace-nowrap"
+                              [ngClass]="clasesEstado(h)">
+                          {{ etiquetaEstado(estadoDe(h)) }}
+                        </span>
+                      </div>
+                      <p class="text-xs text-um-text whitespace-pre-wrap leading-relaxed">{{ h.anotacion }}</p>
+
+                      @if (h.respuesta) {
+                        <div class="mt-3 p-3 bg-um-selected border-l-2 border-um-primary rounded-r">
+                          <span class="text-[10px] font-bold text-um-primary uppercase tracking-wider block mb-1">Respuesta de Liquidación:</span>
+                          <p class="text-xs text-um-ink leading-relaxed font-medium">{{ h.respuesta }}</p>
+                        </div>
+                      }
+                    </div>
+                  }
+                </div>
+              </div>
+            }
+
+            @if (!isLoadingHistory() && historialPeriodo().length === 0 && historial().length > 0) {
+              <p class="text-[11px] text-um-muted italic">Sin novedades en el período {{ mes() }}/{{ anho() }}.</p>
+            }
+
+            @if (!isLoadingHistory() && historialAnterior().length > 0) {
+              <details class="rounded border border-um-border bg-white">
+                <summary class="cursor-pointer select-none px-3 py-2 text-[11px] font-bold uppercase tracking-wider text-um-muted hover:text-um-ink">
+                  Histórico anterior ({{ historialAnterior().length }}
+                  {{ historialAnterior().length === 1 ? 'período' : 'períodos' }})
+                </summary>
+                <div class="px-3 pb-3 space-y-3">
+                  @for (grupo of historialAnterior(); track grupo.clave) {
+                    <div>
+                      <div class="text-[10px] font-bold uppercase tracking-wider text-um-muted mb-1.5">{{ grupo.etiqueta }}</div>
+                      <div class="space-y-2">
+                        @for (h of grupo.items; track h.anotadorId) {
+                          <div class="p-2.5 rounded border border-um-border bg-um-surface/60">
+                            <div class="flex items-start justify-between gap-2 text-[11px] text-um-muted mb-1">
+                              <span class="truncate">{{ h.user }}</span>
+                              <span class="px-1.5 py-0.5 text-[9px] font-semibold uppercase rounded border whitespace-nowrap"
+                                    [ngClass]="clasesEstado(h)">
+                                {{ etiquetaEstado(estadoDe(h)) }}
+                              </span>
+                            </div>
+                            <p class="text-xs text-um-text whitespace-pre-wrap leading-relaxed">{{ h.anotacion }}</p>
+                            @if (h.respuesta) {
+                              <p class="mt-1.5 text-[11px] text-um-ink"><span class="font-bold">Respuesta:</span> {{ h.respuesta }}</p>
+                            }
+                          </div>
+                        }
+                      </div>
+                    </div>
+                  }
+                </div>
+              </details>
+            }
+
+            @if (!isLoadingHistory() && historial().length === 0) {
+              <div class="py-12 text-center text-um-muted text-xs italic">
+                No hay anotaciones registradas para el docente.
+              </div>
+            }
           }
         </div>
       </div>
 
-      <!-- Área inferior: visado (módulo global) o redacción (módulo de facultad) -->
+      <!-- Área inferior: resolución de la novedad (global) o redacción (facultad) -->
       @if (esGlobal()) {
-        <div class="bg-white p-3.5 border border-um-border rounded-b-lg shrink-0 shadow-sm">
-          <div class="um-eyebrow mb-2">Responder la novedad seleccionada</div>
-          <textarea [(ngModel)]="respuestaVisado" rows="2"
-                    [disabled]="!anotadorSeleccionado() || isVisando()"
-                    class="um-input resize-none"
-                    [placeholder]="anotadorSeleccionado() ? 'Escriba la respuesta al solicitante...' : 'Seleccione una novedad de la lista para responderla.'"></textarea>
-          <div class="flex justify-end gap-2 mt-2">
-            <button (click)="visar(false)"
-                    [disabled]="!anotadorSeleccionado() || !respuestaVisado().trim() || isVisando()"
-                    class="um-btn-secondary flex items-center gap-1.5 text-xs">
-              <span>Rechazar</span>
-            </button>
-            <button (click)="visar(true)"
-                    [disabled]="!anotadorSeleccionado() || !respuestaVisado().trim() || isVisando()"
-                    class="um-btn-primary flex items-center gap-1.5 text-xs">
-              @if (isVisando()) {
-                <div class="animate-spin h-3.5 w-3.5 border-2 border-white border-t-transparent rounded-full"></div>
-                <span>Guardando...</span>
+        <div class="bg-white border-x border-b border-um-border border-t-2 border-t-um-primary rounded-b-lg shrink-0 shadow-sm">
+          @if (anotadorSeleccionado(); as item) {
+            <div class="p-3.5">
+              <div class="flex flex-wrap items-start justify-between gap-2">
+                <div class="min-w-0">
+                  <div class="um-eyebrow">Novedad seleccionada</div>
+                  <div class="mt-0.5 text-xs text-um-muted">
+                    <span class="font-semibold text-um-ink">{{ item.persona?.apellidoNombre || ('Legajo ' + item.legajoId) }}</span>
+                    · <span class="font-mono tabular-nums">Legajo {{ item.legajoId }}</span>
+                    @if (nombreFacultad(item)) {
+                      · {{ nombreFacultad(item) }}
+                    }
+                    · <span class="font-mono tabular-nums">{{ item.mes }}/{{ item.anho }}</span>
+                    @if (item.created) {
+                      · <span>Solicitada el <span class="font-mono tabular-nums">{{ item.created | umFecha }}</span></span>
+                    }
+                  </div>
+                </div>
+                <span class="px-2 py-0.5 text-[10px] font-semibold uppercase rounded border whitespace-nowrap"
+                      [ngClass]="clasesEstado(item)">
+                  {{ etiquetaEstado(estadoDe(item)) }}
+                </span>
+              </div>
+
+              <!-- Texto de lo que se está resolviendo -->
+              <div class="mt-2 max-h-24 overflow-y-auto rounded border border-um-border bg-um-surface px-2.5 py-2 text-xs text-um-text whitespace-pre-wrap leading-relaxed custom-scrollbar">{{ item.anotacion }}</div>
+
+              @if (seleccionRevisada() && !modoCambio()) {
+                <div class="mt-2.5">
+                  <span class="um-eyebrow">Respuesta registrada</span>
+                  <p class="mt-0.5 text-xs text-um-ink font-medium">{{ item.respuesta || '—' }}</p>
+                </div>
+                <div class="flex justify-end mt-2">
+                  <button (click)="iniciarCambio()" [disabled]="isVisando()"
+                          class="um-btn-secondary flex items-center gap-1.5 text-xs">
+                    <span>Cambiar decisión</span>
+                  </button>
+                </div>
               } @else {
-                <span>Autorizar</span>
+                @if (seleccionRevisada()) {
+                  <p class="mt-2 rounded border border-amber-200 bg-amber-50 px-2 py-1.5 text-[11px] text-amber-800">
+                    Está por modificar una decisión ya registrada ({{ etiquetaEstado(estadoSeleccion()) | lowercase }}).
+                  </p>
+                }
+                <textarea [(ngModel)]="respuestaVisado" rows="2"
+                          aria-label="Respuesta al solicitante"
+                          [disabled]="isVisando()"
+                          class="um-input resize-none mt-2"
+                          placeholder="Escriba la respuesta al solicitante..."></textarea>
+                <div class="flex justify-end gap-2 mt-2">
+                  @if (modoCambio()) {
+                    <button (click)="cancelarCambio()" [disabled]="isVisando()"
+                            class="um-btn-secondary flex items-center gap-1.5 text-xs">
+                      <span>Cancelar</span>
+                    </button>
+                  }
+                  <button (click)="visar(false)"
+                          [disabled]="!respuestaVisado().trim() || isVisando()"
+                          class="um-btn-secondary flex items-center gap-1.5 text-xs">
+                    <span>Rechazar</span>
+                  </button>
+                  <button (click)="visar(true)"
+                          [disabled]="!respuestaVisado().trim() || isVisando()"
+                          class="um-btn-primary flex items-center gap-1.5 text-xs">
+                    @if (isVisando()) {
+                      <div class="animate-spin h-3.5 w-3.5 border-2 border-white border-t-transparent rounded-full"></div>
+                      <span>Guardando...</span>
+                    } @else {
+                      <span>Autorizar</span>
+                    }
+                  </button>
+                </div>
               }
-            </button>
-          </div>
+            </div>
+          } @else {
+            <div class="p-3.5">
+              <div class="um-eyebrow mb-1">Resolución</div>
+              <p class="text-xs text-um-muted italic">
+                Elija una novedad de la bandeja para autorizarla o rechazarla.
+              </p>
+            </div>
+          }
         </div>
       } @else {
         <div class="bg-white p-3.5 border border-um-border rounded-b-lg shrink-0 shadow-sm">
