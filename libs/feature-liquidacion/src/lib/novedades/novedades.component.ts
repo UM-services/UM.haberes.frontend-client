@@ -1,11 +1,17 @@
-import { ChangeDetectionStrategy, Component, OnDestroy, OnInit, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, OnDestroy, OnInit, ViewChild, computed, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { HttpErrorResponse } from '@angular/common/http';
-import { concatMap, from, take, tap } from 'rxjs';
+import { Subject, catchError, concatMap, from, of, switchMap, take, tap } from 'rxjs';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 
 import { AuthService, LegajoActivoService, Persona, PersonaSearchService } from '@haberes/shared-api';
-import { PersonaExactaComponent, PersonaSearchComponent } from '@haberes/ui-layout';
+import {
+  OpcionAutocomplete,
+  PersonaExactaComponent,
+  PersonaSearchComponent,
+  UiAutocompleteComponent
+} from '@haberes/ui-layout';
 
 import { CodigoBusqueda } from '../liquidacion-individual/liquidacion-individual.models';
 import { NovedadesService } from './novedades.service';
@@ -29,7 +35,7 @@ import {
   selector: 'haberes-novedades',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.Eager,
-  imports: [CommonModule, FormsModule, PersonaSearchComponent, PersonaExactaComponent],
+  imports: [CommonModule, FormsModule, PersonaSearchComponent, PersonaExactaComponent, UiAutocompleteComponent],
   templateUrl: './novedades.component.html'
 })
 export class NovedadesComponent implements OnInit, OnDestroy {
@@ -45,9 +51,27 @@ export class NovedadesComponent implements OnInit, OnDestroy {
   acreditacionVerificada = signal<boolean>(false);
   acreditacionError = signal<boolean>(false);
 
-  codigoTexto = signal<string>('');
   codigos = signal<CodigoBusqueda[]>([]);
+  buscandoCodigos = signal<boolean>(false);
   codigoSeleccionado = signal<CodigoBusqueda | null>(null);
+
+  /** El buscador sólo entrega la fila; la grilla necesita el `CodigoBusqueda` completo. */
+  readonly opcionesCodigos = computed<OpcionAutocomplete[]>(() =>
+    this.codigos().map((codigo) => ({
+      id: codigo.codigoId,
+      etiqueta: String(codigo.codigoId),
+      detalle: codigo.nombre,
+      monoEtiqueta: true
+    }))
+  );
+
+  readonly formatearCodigo = (opcion: OpcionAutocomplete): string =>
+    opcion.detalle ? `${opcion.etiqueta} - ${opcion.detalle}` : opcion.etiqueta;
+
+  @ViewChild(UiAutocompleteComponent) codigoAutocomplete?: UiAutocompleteComponent;
+
+  /** Consultas de códigos serializadas: el último término gana (no hay respuestas fuera de orden). */
+  private readonly consultasCodigos = new Subject<string>();
 
   novedades = signal<Novedad[]>([]);
   novedadSeleccionada = signal<Novedad | null>(null);
@@ -138,6 +162,21 @@ export class NovedadesComponent implements OnInit, OnDestroy {
         this.seleccionarPersona(persona);
       }
     });
+
+    // Sólo la última búsqueda de códigos puede escribir resultados.
+    this.consultasCodigos
+      .pipe(
+        switchMap((termino) =>
+          termino.length >= 2
+            ? this.servicio.buscarCodigos(termino).pipe(catchError(() => of<CodigoBusqueda[]>([])))
+            : of<CodigoBusqueda[]>([])
+        ),
+        takeUntilDestroyed()
+      )
+      .subscribe((codigos) => {
+        this.codigos.set(codigos);
+        this.buscandoCodigos.set(false);
+      });
   }
 
   ngOnInit(): void {
@@ -206,24 +245,24 @@ export class NovedadesComponent implements OnInit, OnDestroy {
 
   // --- Código y grilla -----------------------------------------------------------------
 
-  buscarCodigos(): void {
-    const termino = this.codigoTexto().trim();
+  buscarCodigos(termino: string): void {
     this.codigoSeleccionado.set(null);
     this.novedadSeleccionada.set(null);
-    if (termino.length < 1) {
+    if (termino.length < 2) {
+      // Igual que antes: sin término de búsqueda tampoco hay grilla.
       this.codigos.set([]);
       this.novedades.set([]);
-      return;
     }
-    this.servicio.buscarCodigos(termino).subscribe({
-      next: (codigos) => this.codigos.set(codigos),
-      error: () => this.codigos.set([])
-    });
+    this.buscandoCodigos.set(termino.length >= 2);
+    this.consultasCodigos.next(termino);
   }
 
-  seleccionarCodigo(codigo: CodigoBusqueda): void {
+  seleccionarCodigo(opcion: OpcionAutocomplete): void {
+    const codigo = this.codigos().find((candidato) => candidato.codigoId === opcion.id);
+    if (!codigo) {
+      return;
+    }
     this.codigoSeleccionado.set(codigo);
-    this.codigoTexto.set(`${codigo.codigoId} - ${codigo.nombre}`);
     this.codigos.set([]);
     this.novedadSeleccionada.set(null);
     this.limpiarMensajes();

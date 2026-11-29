@@ -100,23 +100,21 @@
   <div class="um-card">
     <div class="um-eyebrow mb-3">Concepto</div>
     <div class="grid grid-cols-1 md:grid-cols-12 gap-3 items-end">
-      <div class="md:col-span-6 relative">
-        <label for="nv-codigo" class="um-label">Código</label>
-        <input id="nv-codigo" type="text" class="um-input"
-               [ngModel]="codigoTexto()" (ngModelChange)="codigoTexto.set($event); buscarCodigos()"
-               placeholder="Código o nombre del concepto" autocomplete="off" />
-        @if (codigos().length > 0) {
-          <ul class="absolute z-50 mt-1 w-full max-h-56 overflow-y-auto rounded border border-um-border bg-white shadow">
-            @for (codigo of codigos(); track codigo.codigoId) {
-              <li>
-                <button type="button" class="w-full text-left px-3 py-2 text-xs hover:bg-um-selected"
-                        (click)="seleccionarCodigo(codigo)">
-                  <span class="font-mono font-bold tabular-nums">{{ codigo.codigoId }}</span> · {{ codigo.nombre }}
-                </button>
-              </li>
-            }
-          </ul>
-        }
+      <div class="md:col-span-6">
+        <ui-autocomplete
+          label="Código"
+          placeholder="Código o nombre del concepto"
+          buscandoLabel="Buscando códigos..."
+          vacioLabel="Sin códigos coincidentes"
+          [minCaracteres]="2"
+          [anchoMinimo]="560"
+          [opciones]="opcionesCodigos()"
+          [cargando]="buscandoCodigos()"
+          [formatear]="formatearCodigo"
+          (escrito)="codigoSeleccionado.set(null)"
+          (buscar)="buscarCodigos($event)"
+          (seleccionada)="seleccionarCodigo($event)"
+        />
       </div>
       <div class="md:col-span-6 flex flex-wrap items-center gap-2 md:justify-end">
         @if (codigoSeleccionado(); as codigo) {
