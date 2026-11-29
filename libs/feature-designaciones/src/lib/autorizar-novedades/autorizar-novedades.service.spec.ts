@@ -92,4 +92,15 @@ describe('AutorizarNovedadesService', () => {
     expect(req.request.responseType).toBe('blob');
     req.flush(new Blob(['pdf']));
   });
+
+  it('pide los cargos vigentes del curso en el período', () => {
+    let resultado: unknown;
+    service.getCargosCurso(10, 2026, 8).subscribe((v) => (resultado = v));
+
+    const req = http.expectOne('/api/haberes/core/cursoCargo/curso/10/2026/8');
+    expect(req.request.method).toBe('GET');
+    req.flush([{ cursoCargoId: 1 }]);
+
+    expect(resultado).toEqual([{ cursoCargoId: 1 }]);
+  });
 });
