@@ -4,8 +4,8 @@ import { FormsModule } from '@angular/forms';
 import { HttpErrorResponse } from '@angular/common/http';
 import { catchError, finalize, forkJoin, map, Observable, of, tap } from 'rxjs';
 
-import { AuthService, Persona, mensajeDeError } from '@haberes/shared-api';
-import { PersonaSearchComponent } from '@haberes/ui-layout';
+import { AuthService, LegajoActivoService, Persona, mensajeDeError } from '@haberes/shared-api';
+import { PersonaExactaComponent, PersonaSearchComponent } from '@haberes/ui-layout';
 
 import { DesignacionesService } from './designaciones.service';
 import {
@@ -32,12 +32,13 @@ import {
   selector: 'haberes-designaciones',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.Eager,
-  imports: [CommonModule, FormsModule, PersonaSearchComponent],
+  imports: [CommonModule, FormsModule, PersonaSearchComponent, PersonaExactaComponent],
   templateUrl: './designaciones.component.html'
 })
 export class DesignacionesComponent {
   private readonly service = inject(DesignacionesService);
   private readonly auth = inject(AuthService);
+  private readonly legajoActivo = inject(LegajoActivoService);
 
   /**
    * Facultad explícita (opcional). Si no se informa se toma la de la sesión;
@@ -118,8 +119,20 @@ export class DesignacionesComponent {
   readonly totalCursos = computed<number>(() => this.cursosVm().reduce((total, fila) => total + fila.importe, 0));
   readonly totalFusion = computed<number>(() => this.fusionVm().reduce((total, fila) => total + fila.importe, 0));
 
+  constructor() {
+    // Restaura la persona con la que se venía trabajando en otra opción.
+    this.legajoActivo.restaurar().subscribe((persona) => {
+      if (persona) {
+        this.onPersonaSeleccionada(persona);
+      }
+    });
+  }
+
   onPersonaSeleccionada(persona: Persona | null): void {
     this.personaSeleccionada.set(persona);
+    if (persona) {
+      this.legajoActivo.fijar(persona);
+    }
     this.limpiarGrillas();
   }
 

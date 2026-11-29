@@ -4,8 +4,8 @@ import { FormsModule } from '@angular/forms';
 import { HttpErrorResponse } from '@angular/common/http';
 import { catchError, finalize, forkJoin, of } from 'rxjs';
 
-import { Persona, mensajeDeError } from '@haberes/shared-api';
-import { PersonaSearchComponent } from '@haberes/ui-layout';
+import { LegajoActivoService, Persona, mensajeDeError } from '@haberes/shared-api';
+import { PersonaExactaComponent, PersonaSearchComponent } from '@haberes/ui-layout';
 
 import { CargosClaseService } from './cargos-clase.service';
 import {
@@ -32,11 +32,12 @@ import {
   selector: 'haberes-cargos-clase-asignacion',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.Eager,
-  imports: [CommonModule, FormsModule, PersonaSearchComponent],
+  imports: [CommonModule, FormsModule, PersonaSearchComponent, PersonaExactaComponent],
   templateUrl: './cargos-clase-asignacion.component.html'
 })
 export class CargosClaseAsignacionComponent {
   private readonly service = inject(CargosClaseService);
+  private readonly legajoActivo = inject(LegajoActivoService);
 
   readonly persona = signal<Persona | null>(null);
   readonly periodoConsulta = signal<Periodo>(periodoActual());
@@ -100,6 +101,13 @@ export class CargosClaseAsignacionComponent {
       this.geograficas.set(geograficas);
       this.cargosClase.set(cargosClase);
     });
+
+    // Restaura la persona con la que se venía trabajando en otra opción.
+    this.legajoActivo.restaurar().subscribe((persona) => {
+      if (persona) {
+        this.onPersona(persona);
+      }
+    });
   }
 
   onPersona(persona: Persona | null): void {
@@ -108,6 +116,7 @@ export class CargosClaseAsignacionComponent {
     this.error.set(null);
     this.exito.set(null);
     if (persona) {
+      this.legajoActivo.fijar(persona);
       this.cargarPeriodos(persona.legajoId);
       this.cargarAntiguedad();
     } else {

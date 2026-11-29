@@ -10,8 +10,8 @@ import {
   filtrarAnotaciones
 } from './anotador.lista';
 import { AnotadorRow, EstadoAnotacion, GrupoHistorial, TabAnotador } from './anotador.models';
-import { AuthService, Persona } from '@haberes/shared-api';
-import { FechaPipe, PersonaSearchComponent } from '@haberes/ui-layout';
+import { AuthService, LegajoActivoService, Persona } from '@haberes/shared-api';
+import { FechaPipe, PersonaExactaComponent, PersonaSearchComponent } from '@haberes/ui-layout';
 
 /** Clases del badge de estado (semántica del design system). */
 const CLASES_ESTADO: Record<EstadoAnotacion, string> = {
@@ -24,12 +24,13 @@ const CLASES_ESTADO: Record<EstadoAnotacion, string> = {
   selector: 'haberes-anotador',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.Eager,
-  imports: [CommonModule, FormsModule, PersonaSearchComponent, FechaPipe],
+  imports: [CommonModule, FormsModule, PersonaSearchComponent, PersonaExactaComponent, FechaPipe],
   templateUrl: './anotador.component.html'
 })
 export class AnotadorComponent {
   private readonly service = inject(AnotadorService);
   private readonly auth = inject(AuthService);
+  private readonly legajoActivo = inject(LegajoActivoService);
 
   /**
    * Facultad explícita (opcional). Sin valor se toma la de la sesión; si
@@ -110,6 +111,12 @@ export class AnotadorComponent {
       this.checkAcreditacion();
       this.revisar();
     });
+    // Restaura la persona con la que se venía trabajando en otra opción.
+    this.legajoActivo.restaurar().subscribe((persona) => {
+      if (persona) {
+        this.fijarPersona(persona);
+      }
+    });
   }
 
   checkAcreditacion() {
@@ -173,6 +180,7 @@ export class AnotadorComponent {
   }
 
   private fijarPersona(persona: Persona) {
+    this.legajoActivo.fijar(persona);
     if (this.personaSeleccionada()?.legajoId !== persona.legajoId) {
       this.limpiarSeleccion();
       this.personaSeleccionada.set(persona);

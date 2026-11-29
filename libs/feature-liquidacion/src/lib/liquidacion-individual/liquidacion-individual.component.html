@@ -30,20 +30,12 @@
         />
       </div>
 
-      <div class="md:col-span-2">
-        <label for="li-legajo" class="um-label">Legajo</label>
-        <input id="li-legajo" type="text" inputmode="numeric"
-               [ngModel]="legajoInput()" (ngModelChange)="legajoInput.set($event)"
-               (keyup.enter)="buscarPorLegajo()" (blur)="buscarPorLegajo()"
-               placeholder="Legajo + ENTER" class="um-input font-mono tabular-nums" />
-      </div>
-
-      <div class="md:col-span-2">
-        <label for="li-documento" class="um-label">Documento</label>
-        <input id="li-documento" type="text" inputmode="numeric"
-               [ngModel]="documentoInput()" (ngModelChange)="documentoInput.set($event)"
-               (keyup.enter)="buscarPorDocumento()" (blur)="buscarPorDocumento()"
-               placeholder="DNI + ENTER" class="um-input font-mono tabular-nums" />
+      <div class="md:col-span-4">
+        <ui-persona-exacta
+          [persona]="persona()"
+          (seleccionada)="onPersonaSeleccionada($event)"
+          (errorBusqueda)="error.set($event)"
+        />
       </div>
 
       <div class="md:col-span-2">

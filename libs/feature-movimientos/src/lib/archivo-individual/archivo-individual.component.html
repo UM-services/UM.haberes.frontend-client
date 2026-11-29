@@ -33,29 +33,11 @@
         />
       </div>
 
-      <div class="md:col-span-3">
-        <label for="ind-legajo" class="um-label">Legajo</label>
-        <input
-          id="ind-legajo"
-          type="number"
-          class="um-input font-mono tabular-nums"
-          [ngModel]="legajoInput()"
-          (ngModelChange)="legajoInput.set($event)"
-          (keydown.enter)="buscarPorLegajo()"
-          (blur)="buscarPorLegajo()"
-        />
-      </div>
-
-      <div class="md:col-span-3">
-        <label for="ind-documento" class="um-label">Documento</label>
-        <input
-          id="ind-documento"
-          type="number"
-          class="um-input font-mono tabular-nums"
-          [ngModel]="documentoInput()"
-          (ngModelChange)="documentoInput.set($event)"
-          (keydown.enter)="buscarPorDocumento()"
-          (blur)="buscarPorDocumento()"
+      <div class="md:col-span-6">
+        <ui-persona-exacta
+          [persona]="persona()"
+          (seleccionada)="onPersonaSeleccionada($event)"
+          (errorBusqueda)="error.set($event)"
         />
       </div>
     </div>

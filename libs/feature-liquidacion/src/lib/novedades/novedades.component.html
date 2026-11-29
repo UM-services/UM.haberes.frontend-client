@@ -209,22 +209,11 @@
             (seleccionada)="onPersonaSeleccionada($event)"
           />
 
-          <div class="grid grid-cols-2 gap-3">
-            <div>
-              <label for="nv-legajo" class="um-label">Legajo</label>
-              <input id="nv-legajo" type="text" inputmode="numeric" class="um-input font-mono tabular-nums"
-                     [ngModel]="legajoInput()" (ngModelChange)="legajoInput.set($event)"
-                     (keyup.enter)="buscarPorLegajo()" (blur)="buscarPorLegajo()"
-                     placeholder="Legajo + ENTER" />
-            </div>
-            <div>
-              <label for="nv-documento" class="um-label">Documento</label>
-              <input id="nv-documento" type="text" inputmode="numeric" class="um-input font-mono tabular-nums"
-                     [ngModel]="documentoInput()" (ngModelChange)="documentoInput.set($event)"
-                     (keyup.enter)="buscarPorDocumento()" (blur)="buscarPorDocumento()"
-                     placeholder="DNI + ENTER" />
-            </div>
-          </div>
+          <ui-persona-exacta
+            [persona]="persona()"
+            (seleccionada)="onPersonaSeleccionada($event)"
+            (errorBusqueda)="error.set($event)"
+          />
 
           <div>
             <label for="nv-importe" class="um-label">Importe / (S/N)</label>
