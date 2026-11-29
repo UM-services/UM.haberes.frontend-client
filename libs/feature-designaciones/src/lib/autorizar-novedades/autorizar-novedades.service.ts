@@ -2,7 +2,7 @@ import { Injectable, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable, forkJoin, map } from 'rxjs';
 
-import { NovedadCurso, PadronesNovedades } from './autorizar-novedades.models';
+import { NovedadCurso, PadronesNovedades, CursoCargoActual } from './autorizar-novedades.models';
 
 /**
  * Novedades de cursos de las facultades (altas, bajas y cambios de cargos).
@@ -39,6 +39,16 @@ export class AutorizarNovedadesService {
 
   autorizar(cursoCargoNovedadId: number, respuesta: string): Observable<void> {
     return this.http.post<void>(`${this.baseUrl}/autorizar/${cursoCargoNovedadId}`, { respuesta });
+  }
+
+  /**
+   * Cargos vigentes del curso en el período (`curso_cargo`). Sirve para mostrar
+   * el estado actual del cargo antes de autorizar una novedad.
+   */
+  getCargosCurso(cursoId: number, anho: number, mes: number): Observable<CursoCargoActual[]> {
+    return this.http.get<CursoCargoActual[]>(
+      `/api/haberes/core/cursoCargo/curso/${cursoId}/${anho}/${mes}`
+    );
   }
 
   rechazar(cursoCargoNovedadId: number, respuesta: string): Observable<void> {

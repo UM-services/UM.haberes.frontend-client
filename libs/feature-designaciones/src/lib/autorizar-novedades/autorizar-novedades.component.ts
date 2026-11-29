@@ -8,6 +8,15 @@ import { mensajeDeError } from '@haberes/shared-api';
 
 import { AutorizarNovedadesService } from './autorizar-novedades.service';
 import {
+  buscarCargoActual,
+  deduplicar,
+  desarraigoTexto,
+  describirEfecto,
+  formatearHoras,
+  novedadesDelGrupo
+} from './autorizar-novedades.lista';
+import {
+  CursoCargoActual,
   EstadoNovedad,
   NovedadCurso,
   NovedadCursoVm,
@@ -49,6 +58,12 @@ export class AutorizarNovedadesComponent {
   readonly error = signal<string | null>(null);
   readonly exito = signal<string | null>(null);
 
+  /** Cargos vigentes del curso de la novedad seleccionada (`curso_cargo`). */
+  readonly cargosCurso = signal<CursoCargoActual[]>([]);
+  readonly isLoadingCargos = signal<boolean>(false);
+  private readonly cacheCargos = new Map<string, CursoCargoActual[]>();
+  private secuenciaCargos = 0;
+
   readonly filas = computed<NovedadCursoVm[]>(() => {
     const padron = this.padronActual();
     return padron.map((novedad) => {
@@ -74,6 +89,43 @@ export class AutorizarNovedadesComponent {
 
   readonly totalPendientes = computed<number>(
     () => this.padrones().pendienteAlta.length + this.padrones().pendienteBaja.length
+  );
+
+  /** Todas las novedades pendientes del período, sin duplicar las que vienen en dos padrones. */
+  readonly pendientes = computed<NovedadCurso[]>(() =>
+    deduplicar([...this.padrones().pendienteAlta, ...this.padrones().pendienteBaja])
+  );
+
+  /**
+   * Novedades del mismo legajo + curso + período que la autorización del
+   * servidor resuelve junto con la seleccionada (semántica legacy).
+   */
+  readonly grupo = computed<NovedadCurso[]>(() => {
+    const referencia = this.seleccionada();
+    return referencia ? novedadesDelGrupo(this.pendientes(), referencia) : [];
+  });
+
+  readonly totalResolucion = computed<number>(() => (this.seleccionada() ? this.grupo().length + 1 : 0));
+
+  /**
+   * Novedades ya resueltas del mismo grupo que `anular` revierte junto con la
+   * seleccionada (el backend anula todas las autorizadas, o todas las rechazadas).
+   */
+  readonly grupoResuelto = computed<NovedadCurso[]>(() => {
+    const referencia = this.seleccionada();
+    if (!referencia) {
+      return [];
+    }
+    const padrones = this.padrones();
+    const resueltas =
+      referencia.autorizado === 1
+        ? [...padrones.autorizadaAlta, ...padrones.autorizadaBaja]
+        : [...padrones.rechazadaAlta, ...padrones.rechazadaBaja];
+    return novedadesDelGrupo(deduplicar(resueltas), referencia);
+  });
+
+  readonly totalAnulacion = computed<number>(() =>
+    this.seleccionada() ? this.grupoResuelto().length + 1 : 0
   );
 
   readonly puedeVisar = computed<boolean>(() => {
@@ -130,6 +182,109 @@ export class AutorizarNovedadesComponent {
     this.respuesta.set('');
     this.error.set(null);
     this.exito.set(null);
+    this.cargarCargosCurso(fila.novedad);
+  }
+
+  /** Cargo vigente del docente para el cargo tipo de la novedad, si existe. */
+  cargoActualDe(novedad: NovedadCurso): CursoCargoActual | null {
+    return buscarCargoActual(this.cargosCurso(), novedad);
+  }
+
+  /** Efecto de autorizar la novedad, comparado contra el cargo vigente. */
+  efectosDe(novedad: NovedadCurso): string[] {
+    return describirEfecto(novedad, this.cargoActualDe(novedad));
+  }
+
+  horasTexto(horas: number | null | undefined): string {
+    return formatearHoras(horas);
+  }
+
+  desarraigoTexto(valor: number | null | undefined): string {
+    return desarraigoTexto(valor);
+  }
+
+  /** Chip de tipo de la novedad: Alta, Cambio y Baja pueden combinarse. */
+  tiposDe(novedad: NovedadCurso): string[] {
+    const tipos: string[] = [];
+    if (novedad.alta === 1) {
+      tipos.push('Alta');
+    }
+    if (novedad.cambio === 1) {
+      tipos.push('Cambio');
+    }
+    if (novedad.baja === 1) {
+      tipos.push('Baja');
+    }
+    return tipos.length > 0 ? tipos : ['Sin tipo'];
+  }
+
+  clasesTipo(tipo: string): string {
+    switch (tipo) {
+      case 'Alta':
+        return 'bg-emerald-50 text-emerald-700 border-emerald-200';
+      case 'Baja':
+        return 'bg-rose-50 text-rose-700 border-rose-200';
+      case 'Cambio':
+        return 'bg-amber-50 text-amber-800 border-amber-200';
+      default:
+        return 'bg-um-surface text-um-muted border-um-border';
+    }
+  }
+
+  docenteDe(novedad: NovedadCurso): string {
+    const persona = novedad.persona;
+    if (persona?.apellidoNombre) {
+      return persona.apellidoNombre;
+    }
+    const armado = `${persona?.apellido ?? ''}, ${persona?.nombre ?? ''}`.replace(/^, |, $/g, '');
+    return armado || `Legajo ${novedad.legajoId}`;
+  }
+
+  facultadDe(novedad: NovedadCurso): string {
+    return novedad.curso?.facultad?.nombre ?? '';
+  }
+
+  sedeDe(novedad: NovedadCurso): string {
+    return novedad.curso?.geografica?.nombre ?? '';
+  }
+
+  private cargarCargosCurso(novedad: NovedadCurso): void {
+    const clave = `${novedad.cursoId}-${novedad.anho}-${novedad.mes}`;
+    const enCache = this.cacheCargos.get(clave);
+    if (enCache) {
+      // Invalida cualquier consulta en vuelo de otro curso.
+      this.secuenciaCargos++;
+      this.cargosCurso.set(enCache);
+      this.isLoadingCargos.set(false);
+      return;
+    }
+
+    const secuencia = ++this.secuenciaCargos;
+    this.isLoadingCargos.set(true);
+    this.cargosCurso.set([]);
+    this.service
+      .getCargosCurso(novedad.cursoId, novedad.anho, novedad.mes)
+      .pipe(
+        finalize(() => {
+          if (secuencia === this.secuenciaCargos) {
+            this.isLoadingCargos.set(false);
+          }
+        })
+      )
+      .subscribe({
+        next: (cargos) => {
+          if (secuencia !== this.secuenciaCargos) {
+            return;
+          }
+          this.cacheCargos.set(clave, cargos);
+          this.cargosCurso.set(cargos);
+        },
+        error: () => {
+          if (secuencia === this.secuenciaCargos) {
+            this.cargosCurso.set([]);
+          }
+        }
+      });
   }
 
   revisar(): void {
@@ -233,6 +388,8 @@ export class AutorizarNovedadesComponent {
   /** Recarga los padrones sin limpiar el mensaje de resultado. */
   private recargar(): void {
     this.isLoading.set(true);
+    // Los cargos vigentes cambian al autorizar, rechazar o anular una novedad.
+    this.cacheCargos.clear();
     this.service
       .getPadrones(this.anho(), this.mes())
       .pipe(finalize(() => this.isLoading.set(false)))
@@ -249,6 +406,9 @@ export class AutorizarNovedadesComponent {
   private limpiarSeleccion(): void {
     this.seleccionada.set(null);
     this.respuesta.set('');
+    this.secuenciaCargos++;
+    this.cargosCurso.set([]);
+    this.isLoadingCargos.set(false);
   }
 
   private abrirPdf(blob: Blob, nombre: string): void {
