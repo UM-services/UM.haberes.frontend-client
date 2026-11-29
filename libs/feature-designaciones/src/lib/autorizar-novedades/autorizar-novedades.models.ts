@@ -49,6 +49,25 @@ export interface NovedadCurso_Persona {
 export type TipoNovedad = 'alta' | 'baja';
 export type EstadoNovedad = 'pendiente' | 'autorizada' | 'rechazada';
 
+/**
+ * Cargo vigente del docente en un curso (`curso_cargo`), tal como lo devuelve
+ * `GET /cursoCargo/curso/{cursoId}/{anho}/{mes}`. La pantalla lo usa para mostrar
+ * el estado actual antes de autorizar una novedad.
+ */
+export interface CursoCargoActual {
+  cursoCargoId: number;
+  cursoId: number;
+  anho: number;
+  mes: number;
+  cargoTipoId: number | null;
+  legajoId: number;
+  horasSemanales: number | null;
+  horasTotales: number | null;
+  desarraigo: number | null;
+  designacionTipo?: { designacionTipoId?: number; nombre?: string } | null;
+  categoria?: { categoriaId?: number; nombre?: string } | null;
+}
+
 /** Los seis padrones que el sistema legado mostraba en paralelo. */
 export interface PadronesNovedades {
   pendienteAlta: NovedadCurso[];
