@@ -2,20 +2,21 @@ import { Component, inject, signal, ChangeDetectionStrategy } from '@angular/cor
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 
-import { AuthService, Persona } from '@haberes/shared-api';
-import { PersonaSearchComponent } from '@haberes/ui-layout';
+import { AuthService, LegajoActivoService, Persona } from '@haberes/shared-api';
+import { PersonaExactaComponent, PersonaSearchComponent } from '@haberes/ui-layout';
 import { CargosReportService } from './cargos-report.service';
 
 @Component({
   selector: 'haberes-cargos-legajo',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.Eager,
-  imports: [CommonModule, FormsModule, PersonaSearchComponent],
+  imports: [CommonModule, FormsModule, PersonaSearchComponent, PersonaExactaComponent],
   templateUrl: './cargos-legajo.component.html'
 })
 export class CargosLegajoComponent {
   private readonly auth = inject(AuthService);
   private readonly reportService = inject(CargosReportService);
+  private readonly legajoActivo = inject(LegajoActivoService);
 
   anho = signal<number>(new Date().getFullYear());
   mes = signal<number>(new Date().getMonth() + 1);
@@ -24,8 +25,20 @@ export class CargosLegajoComponent {
   personaSeleccionada = signal<Persona | null>(null);
   isDownloading = signal<boolean>(false);
 
+  constructor() {
+    // Restaura la persona con la que se venía trabajando en otra opción.
+    this.legajoActivo.restaurar().subscribe((persona) => {
+      if (persona) {
+        this.onPersonaSeleccionada(persona);
+      }
+    });
+  }
+
   onPersonaSeleccionada(persona: Persona | null) {
     this.personaSeleccionada.set(persona);
+    if (persona) {
+      this.legajoActivo.fijar(persona);
+    }
   }
 
   cambiarMes(incremento: number) {

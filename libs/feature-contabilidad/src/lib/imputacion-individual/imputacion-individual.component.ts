@@ -12,6 +12,8 @@ import {
   tap
 } from 'rxjs';
 
+import { LegajoActivoService } from '@haberes/shared-api';
+
 import { ContabilidadService } from './contabilidad.service';
 import { ImputacionIndividualResponse, PersonaImputacion } from './imputacion.models';
 
@@ -24,6 +26,7 @@ import { ImputacionIndividualResponse, PersonaImputacion } from './imputacion.mo
 })
 export class ImputacionIndividualComponent {
   private readonly contabilidadService = inject(ContabilidadService);
+  private readonly legajoActivo = inject(LegajoActivoService);
   private readonly searchSubject = new Subject<string>();
 
   anho = signal<number>(new Date().getFullYear());
@@ -72,6 +75,19 @@ export class ImputacionIndividualComponent {
         this.isSearching.set(false);
         this.showDropdown.set(resultados.length > 0);
       });
+
+    // Restaura la persona con la que se venía trabajando en otra opción.
+    this.legajoActivo.restaurar().subscribe((persona) => {
+      if (persona) {
+        this.seleccionarPersona({
+          legajoId: persona.legajoId,
+          documento: persona.documento ?? null,
+          apellido: persona.apellido ?? '',
+          nombre: persona.nombre ?? '',
+          apellidoNombre: persona.apellidoNombre,
+        });
+      }
+    });
   }
 
   onSearchInput(value: string): void {
@@ -80,6 +96,13 @@ export class ImputacionIndividualComponent {
   }
 
   seleccionarPersona(persona: PersonaImputacion): void {
+    this.legajoActivo.fijar({
+      legajoId: persona.legajoId,
+      documento: persona.documento ?? null,
+      apellido: persona.apellido ?? '',
+      nombre: persona.nombre ?? '',
+      apellidoNombre: persona.apellidoNombre,
+    });
     this.personaSeleccionada.set(persona);
     this.personaInput.set(this.obtenerNombreCompleto(persona));
     this.legajoInput.set(String(persona.legajoId));

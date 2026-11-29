@@ -1,4 +1,4 @@
-import { MenuGroup, MenuItem } from '@haberes/ui-layout';
+import type { MenuGroup, MenuItem } from '@haberes/ui-layout';
 
 export interface OpcionSistema extends MenuItem {
   grupo: string;

@@ -8,7 +8,7 @@ import {
   permisoRutaGuard,
   unauthGuard,
 } from '@haberes/shared-api';
-import { NoAccesoComponent } from '@haberes/ui-layout';
+import { NoAccesoComponent } from '@haberes/ui-layout/no-acceso';
 
 /**
  * El simulador replica Novedades, pero lo usa un administrador global (sin

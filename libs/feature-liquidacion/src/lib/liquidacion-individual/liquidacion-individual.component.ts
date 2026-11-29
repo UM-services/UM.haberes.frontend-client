@@ -5,8 +5,8 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { Router } from '@angular/router';
 import { take } from 'rxjs';
 
-import { AuthService, Persona, PersonaSearchService, periodoTexto } from '@haberes/shared-api';
-import { PersonaSearchComponent } from '@haberes/ui-layout';
+import { AuthService, LegajoActivoService, Persona, periodoTexto } from '@haberes/shared-api';
+import { PersonaExactaComponent, PersonaSearchComponent } from '@haberes/ui-layout';
 
 import { LiquidacionIndividualService } from './liquidacion-individual.service';
 import {
@@ -30,21 +30,19 @@ import {
   selector: 'haberes-liquidacion-individual',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.Eager,
-  imports: [CommonModule, FormsModule, PersonaSearchComponent],
+  imports: [CommonModule, FormsModule, PersonaSearchComponent, PersonaExactaComponent],
   templateUrl: './liquidacion-individual.component.html'
 })
 export class LiquidacionIndividualComponent {
   private readonly auth = inject(AuthService);
-  private readonly personas = inject(PersonaSearchService);
   private readonly liquidacion = inject(LiquidacionIndividualService);
+  private readonly legajoActivo = inject(LegajoActivoService);
   private readonly router = inject(Router);
 
   anho = signal<number>(new Date().getFullYear());
   mes = signal<number>(new Date().getMonth() + 1);
 
   persona = signal<Persona | null>(null);
-  legajoInput = signal<string>('');
-  documentoInput = signal<string>('');
 
   ficha = signal<FichaLiquidacionIndividual | null>(null);
   forzar = signal<boolean>(false);
@@ -136,6 +134,13 @@ export class LiquidacionIndividualComponent {
         this.legajoSolicitante.set(usuario.legajoId);
       }
     });
+
+    // Restaura la persona con la que se venía trabajando en otra opción.
+    this.legajoActivo.restaurar().subscribe((persona) => {
+      if (persona) {
+        this.seleccionarPersona(persona);
+      }
+    });
   }
 
   onPersonaSeleccionada(persona: Persona | null): void {
@@ -149,46 +154,12 @@ export class LiquidacionIndividualComponent {
   }
 
   seleccionarPersona(persona: Persona): void {
+    this.legajoActivo.fijar(persona);
     this.persona.set(persona);
-    this.legajoInput.set(String(persona.legajoId));
-    this.documentoInput.set(persona.documento === null || persona.documento === undefined
-      ? ''
-      : String(persona.documento));
     this.ficha.set(null);
     this.error.set(null);
     this.exito.set(null);
     this.cargarFicha();
-  }
-
-  buscarPorLegajo(): void {
-    const texto = this.legajoInput().trim();
-    if (!/^\d+$/.test(texto)) {
-      return;
-    }
-    const legajoId = Number(texto);
-    if (this.persona()?.legajoId === legajoId && this.ficha()) {
-      return;
-    }
-    this.personas.getPersonaByLegajo(legajoId).subscribe({
-      next: (persona) => this.seleccionarPersona(persona),
-      error: (err: HttpErrorResponse) =>
-        this.error.set(this.mensajeHttp(err, `No se encontró un legajo con el número ${texto}.`))
-    });
-  }
-
-  buscarPorDocumento(): void {
-    const texto = this.documentoInput().trim();
-    if (!/^\d+$/.test(texto)) {
-      return;
-    }
-    if (String(this.persona()?.documento ?? '') === texto && this.ficha()) {
-      return;
-    }
-    this.personas.getPersonaByDocumento(texto).subscribe({
-      next: (persona) => this.seleccionarPersona(persona),
-      error: (err: HttpErrorResponse) =>
-        this.error.set(this.mensajeHttp(err, `No se encontró un legajo con el documento ${texto}.`))
-    });
   }
 
   cambiarMes(incremento: number): void {

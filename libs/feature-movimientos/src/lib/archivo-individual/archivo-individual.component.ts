@@ -9,8 +9,8 @@ import {
   signal,
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { Persona, PersonaSearchService } from '@haberes/shared-api';
-import { InputFechaComponent, PersonaSearchComponent } from '@haberes/ui-layout';
+import { LegajoActivoService, Persona } from '@haberes/shared-api';
+import { InputFechaComponent, PersonaExactaComponent, PersonaSearchComponent } from '@haberes/ui-layout';
 
 import { AcreditacionArchivoService } from '../acreditacion-archivo.service';
 import { Banco, FilaAcreditacion, RechazoAcreditacion } from '../movimientos.models';
@@ -39,6 +39,7 @@ interface Seleccionado {
     FormsModule,
     InputFechaComponent,
     PersonaSearchComponent,
+    PersonaExactaComponent,
     PeriodoNavComponent,
     RechazosGridComponent,
   ],
@@ -47,8 +48,8 @@ interface Seleccionado {
 export class ArchivoIndividualComponent {
   readonly banco = input.required<Banco>();
 
-  private readonly personas = inject(PersonaSearchService);
   private readonly service = inject(AcreditacionArchivoService);
+  private readonly legajoActivo = inject(LegajoActivoService);
 
   readonly esOtrosBancos = computed(() => this.banco() === 'otrosbancos');
 
@@ -59,8 +60,6 @@ export class ArchivoIndividualComponent {
   cci = signal(false);
 
   persona = signal<Persona | null>(null);
-  legajoInput = signal('');
-  documentoInput = signal('');
 
   preparando = signal(false);
   filas = signal<FilaAcreditacion[]>([]);
@@ -81,6 +80,15 @@ export class ArchivoIndividualComponent {
       .map((fila) => fila.cbu),
   );
 
+  constructor() {
+    // Restaura la persona con la que se venía trabajando en otra opción.
+    this.legajoActivo.restaurar().subscribe((persona) => {
+      if (persona) {
+        this.onPersonaSeleccionada(persona);
+      }
+    });
+  }
+
   onPeriodo(periodo: { anho: number; mes: number }): void {
     this.anho.set(periodo.anho);
     this.mes.set(periodo.mes);
@@ -95,36 +103,9 @@ export class ArchivoIndividualComponent {
       this.acreditado.set(null);
       return;
     }
+    this.legajoActivo.fijar(persona);
     this.persona.set(persona);
-    this.legajoInput.set(String(persona.legajoId));
-    this.documentoInput.set(
-      persona.documento === null || persona.documento === undefined ? '' : String(persona.documento),
-    );
     this.preparar();
-  }
-
-  buscarPorLegajo(): void {
-    const texto = this.legajoInput().trim();
-    if (!/^\d+$/.test(texto) || this.persona()?.legajoId === Number(texto)) {
-      return;
-    }
-    this.personas.getPersonaByLegajo(Number(texto)).subscribe({
-      next: (persona) => this.onPersonaSeleccionada(persona),
-      error: (err: HttpErrorResponse) =>
-        this.error.set(this.mensajeHttp(err, `No se encontró personal con legajo ${texto}.`)),
-    });
-  }
-
-  buscarPorDocumento(): void {
-    const texto = this.documentoInput().trim();
-    if (!/^\d+$/.test(texto) || String(this.persona()?.documento ?? '') === texto) {
-      return;
-    }
-    this.personas.getPersonaByDocumento(texto).subscribe({
-      next: (persona) => this.onPersonaSeleccionada(persona),
-      error: (err: HttpErrorResponse) =>
-        this.error.set(this.mensajeHttp(err, `No se encontró personal con documento ${texto}.`)),
-    });
   }
 
   preparar(): void {

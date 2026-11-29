@@ -1,4 +1,4 @@
-import { MenuGroup, GrupoPanel } from '@haberes/ui-layout';
+import type { MenuGroup, GrupoPanel } from '@haberes/ui-layout';
 
 /**
  * Menú del shell del módulo Administrador. Sigue los tres bloques en que el

@@ -4,8 +4,8 @@ import { FormsModule } from '@angular/forms';
 import { HttpErrorResponse } from '@angular/common/http';
 import { take } from 'rxjs';
 
-import { AuthService, Persona, PersonaSearchService, mensajeDeError } from '@haberes/shared-api';
-import { FechaPipe, InputFechaComponent, PersonaSearchComponent } from '@haberes/ui-layout';
+import { AuthService, LegajoActivoService, Persona, mensajeDeError } from '@haberes/shared-api';
+import { FechaPipe, InputFechaComponent, PersonaExactaComponent, PersonaSearchComponent } from '@haberes/ui-layout';
 
 import { AsignacionCargosService } from './asignacion-cargos.service';
 import {
@@ -33,17 +33,15 @@ import {
   selector: 'haberes-asignacion-cargos',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.Eager,
-  imports: [CommonModule, FormsModule, PersonaSearchComponent, FechaPipe, InputFechaComponent],
+  imports: [CommonModule, FormsModule, PersonaSearchComponent, PersonaExactaComponent, FechaPipe, InputFechaComponent],
   templateUrl: './asignacion-cargos.component.html'
 })
 export class AsignacionCargosComponent {
   private readonly auth = inject(AuthService);
-  private readonly personas = inject(PersonaSearchService);
   private readonly service = inject(AsignacionCargosService);
+  private readonly legajoActivo = inject(LegajoActivoService);
 
   readonly persona = signal<Persona | null>(null);
-  readonly legajoInput = signal<string>('');
-  readonly documentoInput = signal<string>('');
 
   readonly cargos = signal<Cargo[]>([]);
   readonly facultadesHabilitadas = signal<PersonaFacultad[]>([]);
@@ -109,6 +107,13 @@ export class AsignacionCargosComponent {
       }
     });
     this.cargarCatalogos();
+
+    // Restaura la persona con la que se venía trabajando en otra opción.
+    this.legajoActivo.restaurar().subscribe((persona) => {
+      if (persona) {
+        this.seleccionarPersona(persona);
+      }
+    });
   }
 
   // --- Persona -------------------------------------------------------------
@@ -121,43 +126,9 @@ export class AsignacionCargosComponent {
     this.seleccionarPersona(persona);
   }
 
-  buscarPorLegajo(): void {
-    const texto = this.legajoInput().trim();
-    if (!/^\d+$/.test(texto)) {
-      return;
-    }
-    if (this.persona()?.legajoId === Number(texto) && this.hayPersona()) {
-      return;
-    }
-    this.personas.getPersonaByLegajo(Number(texto)).subscribe({
-      next: (persona) => this.seleccionarPersona(persona),
-      error: (err: HttpErrorResponse) =>
-        this.error.set(this.mensajeHttp(err, `No se encontró un legajo con el número ${texto}.`))
-    });
-  }
-
-  buscarPorDocumento(): void {
-    const texto = this.documentoInput().trim();
-    if (!/^\d+$/.test(texto)) {
-      return;
-    }
-    const documentoActual = this.persona()?.documento;
-    if (documentoActual !== undefined && documentoActual !== null && String(documentoActual) === texto) {
-      return;
-    }
-    this.personas.getPersonaByDocumento(texto).subscribe({
-      next: (persona) => this.seleccionarPersona(persona),
-      error: (err: HttpErrorResponse) =>
-        this.error.set(this.mensajeHttp(err, `No se encontró una persona con el documento ${texto}.`))
-    });
-  }
-
   private seleccionarPersona(persona: Persona): void {
+    this.legajoActivo.fijar(persona);
     this.persona.set(persona);
-    this.legajoInput.set(String(persona.legajoId));
-    this.documentoInput.set(
-      persona.documento === null || persona.documento === undefined ? '' : String(persona.documento)
-    );
     this.limpiarMensajes();
     this.facultadSeleccionada.set(null);
     this.resetFormulario();
@@ -167,8 +138,6 @@ export class AsignacionCargosComponent {
 
   private limpiarPersona(): void {
     this.persona.set(null);
-    this.legajoInput.set('');
-    this.documentoInput.set('');
     this.cargos.set([]);
     this.facultadesHabilitadas.set([]);
     this.facultadSeleccionada.set(null);

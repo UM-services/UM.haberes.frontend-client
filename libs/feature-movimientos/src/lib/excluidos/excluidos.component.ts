@@ -8,8 +8,8 @@ import {
   signal,
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { Persona, PersonaSearchService } from '@haberes/shared-api';
-import { PersonaSearchComponent } from '@haberes/ui-layout';
+import { LegajoActivoService, Persona } from '@haberes/shared-api';
+import { PersonaExactaComponent, PersonaSearchComponent } from '@haberes/ui-layout';
 
 import { ExcluidosService } from '../excluidos.service';
 import { Excluido, ExcluidosReporte } from '../movimientos.models';
@@ -24,19 +24,17 @@ import { PeriodoNavComponent } from '../shared/periodo-nav/periodo-nav.component
   selector: 'haberes-excluidos',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.Eager,
-  imports: [CommonModule, FormsModule, PersonaSearchComponent, PeriodoNavComponent],
+  imports: [CommonModule, FormsModule, PersonaSearchComponent, PersonaExactaComponent, PeriodoNavComponent],
   templateUrl: './excluidos.component.html',
 })
 export class ExcluidosComponent implements OnInit {
-  private readonly personas = inject(PersonaSearchService);
   private readonly service = inject(ExcluidosService);
+  private readonly legajoActivo = inject(LegajoActivoService);
 
   anho = signal(new Date().getFullYear());
   mes = signal(new Date().getMonth() + 1);
 
   persona = signal<Persona | null>(null);
-  legajoInput = signal('');
-  documentoInput = signal('');
   observaciones = signal('');
 
   excluidos = signal<Excluido[]>([]);
@@ -49,6 +47,13 @@ export class ExcluidosComponent implements OnInit {
 
   ngOnInit(): void {
     this.cargar();
+
+    // Restaura la persona con la que se venía trabajando en otra opción.
+    this.legajoActivo.restaurar().subscribe((persona) => {
+      if (persona) {
+        this.onPersonaSeleccionada(persona);
+      }
+    });
   }
 
   cargar(): void {
@@ -82,35 +87,8 @@ export class ExcluidosComponent implements OnInit {
       this.persona.set(null);
       return;
     }
+    this.legajoActivo.fijar(persona);
     this.persona.set(persona);
-    this.legajoInput.set(String(persona.legajoId));
-    this.documentoInput.set(
-      persona.documento === null || persona.documento === undefined ? '' : String(persona.documento),
-    );
-  }
-
-  buscarPorLegajo(): void {
-    const texto = this.legajoInput().trim();
-    if (!/^\d+$/.test(texto) || this.persona()?.legajoId === Number(texto)) {
-      return;
-    }
-    this.personas.getPersonaByLegajo(Number(texto)).subscribe({
-      next: (persona) => this.onPersonaSeleccionada(persona),
-      error: (err: HttpErrorResponse) =>
-        this.error.set(this.mensajeHttp(err, `No se encontró personal con legajo ${texto}.`)),
-    });
-  }
-
-  buscarPorDocumento(): void {
-    const texto = this.documentoInput().trim();
-    if (!/^\d+$/.test(texto) || String(this.persona()?.documento ?? '') === texto) {
-      return;
-    }
-    this.personas.getPersonaByDocumento(texto).subscribe({
-      next: (persona) => this.onPersonaSeleccionada(persona),
-      error: (err: HttpErrorResponse) =>
-        this.error.set(this.mensajeHttp(err, `No se encontró personal con documento ${texto}.`)),
-    });
   }
 
   agregar(): void {

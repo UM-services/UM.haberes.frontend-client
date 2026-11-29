@@ -5,10 +5,10 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { Router } from '@angular/router';
 import { switchMap, take } from 'rxjs';
 
-import { AuthService, Persona, PersonaSearchService } from '@haberes/shared-api';
+import { AuthService, LegajoActivoService, Persona } from '@haberes/shared-api';
 // Buscador estándar de personas: respeta la forma de buscar del sistema legacy
 // (tipeo continuo + ENTER de selección sobre la lista de coincidencias).
-import { PersonaSearchComponent } from '@haberes/ui-layout';
+import { PersonaExactaComponent, PersonaSearchComponent } from '@haberes/ui-layout';
 
 import { BonoReportService } from './bono-report.service';
 import { IntegridadBonoResponse } from './bono.models';
@@ -17,13 +17,13 @@ import { IntegridadBonoResponse } from './bono.models';
   selector: 'haberes-bono-individual',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.Eager,
-  imports: [CommonModule, FormsModule, PersonaSearchComponent],
+  imports: [CommonModule, FormsModule, PersonaSearchComponent, PersonaExactaComponent],
   templateUrl: './bono-individual.component.html'
 })
 export class BonoIndividualComponent {
   private readonly auth = inject(AuthService);
-  private readonly personas = inject(PersonaSearchService);
   private readonly bonoService = inject(BonoReportService);
+  private readonly legajoActivo = inject(LegajoActivoService);
   private readonly router = inject(Router);
 
   private readonly mensajesFaltantesMap: Record<string, string> = {
@@ -38,10 +38,6 @@ export class BonoIndividualComponent {
   mes = signal<number>(new Date().getMonth() + 1);
 
   personaSeleccionada = signal<Persona | null>(null);
-  // Como en el legacy, Legajo y Documento son campos de acceso: ENTER (o salir
-  // del campo con un valor nuevo) busca la persona exacta por esa clave.
-  legajoInput = signal<string>('');
-  documentoInput = signal<string>('');
 
   mailInstitucional = signal<string>('');
   mailInvalido = signal<boolean>(false);
@@ -68,6 +64,13 @@ export class BonoIndividualComponent {
         this.legajoSolicitante.set(usuario.legajoId);
       }
     });
+
+    // Restaura la persona con la que se venía trabajando en otra opción.
+    this.legajoActivo.restaurar().subscribe((persona) => {
+      if (persona) {
+        this.onPersonaSeleccionada(persona);
+      }
+    });
   }
 
   onPersonaSeleccionada(persona: Persona | null): void {
@@ -81,9 +84,8 @@ export class BonoIndividualComponent {
 
   // Equivalente a fillForm del legacy: ficha del legajo + mail institucional del contacto.
   seleccionarPersona(persona: Persona): void {
+    this.legajoActivo.fijar(persona);
     this.personaSeleccionada.set(persona);
-    this.legajoInput.set(String(persona.legajoId));
-    this.documentoInput.set(persona.documento === null || persona.documento === undefined ? '' : String(persona.documento));
     this.integridad.set(null);
     this.error.set(null);
     this.exito.set(null);
@@ -96,37 +98,6 @@ export class BonoIndividualComponent {
         this.mailInstitucional.set('');
         this.mailInvalido.set(false);
       }
-    });
-  }
-
-  buscarPorLegajo(): void {
-    const texto = this.legajoInput().trim();
-    if (!/^\d+$/.test(texto)) {
-      return;
-    }
-    const legajoId = Number(texto);
-    if (this.personaSeleccionada()?.legajoId === legajoId) {
-      return;
-    }
-    this.personas.getPersonaByLegajo(legajoId).subscribe({
-      next: (persona) => this.seleccionarPersona(persona),
-      error: (err: HttpErrorResponse) =>
-        this.error.set(this.mensajeHttp(err, `No se encontró personal con legajo ${texto}.`))
-    });
-  }
-
-  buscarPorDocumento(): void {
-    const texto = this.documentoInput().trim();
-    if (!/^\d+$/.test(texto)) {
-      return;
-    }
-    if (String(this.personaSeleccionada()?.documento ?? '') === texto) {
-      return;
-    }
-    this.personas.getPersonaByDocumento(texto).subscribe({
-      next: (persona) => this.seleccionarPersona(persona),
-      error: (err: HttpErrorResponse) =>
-        this.error.set(this.mensajeHttp(err, `No se encontró personal con documento ${texto}.`))
     });
   }
 

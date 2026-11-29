@@ -4,8 +4,8 @@ import { FormsModule } from '@angular/forms';
 import { HttpErrorResponse } from '@angular/common/http';
 import { concatMap, from, take, tap } from 'rxjs';
 
-import { AuthService, Persona, PersonaSearchService } from '@haberes/shared-api';
-import { PersonaSearchComponent } from '@haberes/ui-layout';
+import { AuthService, LegajoActivoService, Persona, PersonaSearchService } from '@haberes/shared-api';
+import { PersonaExactaComponent, PersonaSearchComponent } from '@haberes/ui-layout';
 
 import { CodigoBusqueda } from '../liquidacion-individual/liquidacion-individual.models';
 import { NovedadesService } from './novedades.service';
@@ -29,13 +29,14 @@ import {
   selector: 'haberes-novedades',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.Eager,
-  imports: [CommonModule, FormsModule, PersonaSearchComponent],
+  imports: [CommonModule, FormsModule, PersonaSearchComponent, PersonaExactaComponent],
   templateUrl: './novedades.component.html'
 })
 export class NovedadesComponent implements OnInit, OnDestroy {
   private readonly auth = inject(AuthService);
   private readonly personas = inject(PersonaSearchService);
   private readonly servicio = inject(NovedadesService);
+  private readonly legajoActivo = inject(LegajoActivoService);
 
   anho = signal<number>(new Date().getFullYear());
   mes = signal<number>(new Date().getMonth() + 1);
@@ -52,8 +53,6 @@ export class NovedadesComponent implements OnInit, OnDestroy {
   novedadSeleccionada = signal<Novedad | null>(null);
 
   persona = signal<Persona | null>(null);
-  legajoInput = signal<string>('');
-  documentoInput = signal<string>('');
 
   importeTexto = signal<string>('');
   observaciones = signal<string>('');
@@ -130,6 +129,13 @@ export class NovedadesComponent implements OnInit, OnDestroy {
     this.auth.currentUser$.pipe(take(1)).subscribe((usuario) => {
       if (usuario) {
         this.legajoSolicitante.set(usuario.legajoId);
+      }
+    });
+
+    // Restaura la persona con la que se venía trabajando en otra opción.
+    this.legajoActivo.restaurar().subscribe((persona) => {
+      if (persona) {
+        this.seleccionarPersona(persona);
       }
     });
   }
@@ -256,43 +262,9 @@ export class NovedadesComponent implements OnInit, OnDestroy {
   }
 
   seleccionarPersona(persona: Persona): void {
+    this.legajoActivo.fijar(persona);
     this.persona.set(persona);
-    this.legajoInput.set(String(persona.legajoId));
-    this.documentoInput.set(persona.documento === null || persona.documento === undefined
-      ? ''
-      : String(persona.documento));
     this.error.set(null);
-  }
-
-  buscarPorLegajo(): void {
-    const texto = this.legajoInput().trim();
-    if (!/^\d+$/.test(texto)) {
-      return;
-    }
-    const legajoId = Number(texto);
-    if (this.persona()?.legajoId === legajoId) {
-      return;
-    }
-    this.personas.getPersonaByLegajo(legajoId).subscribe({
-      next: (persona) => this.seleccionarPersona(persona),
-      error: (err: HttpErrorResponse) =>
-        this.error.set(this.mensajeHttp(err, `No se encontró un legajo con el número ${texto}.`))
-    });
-  }
-
-  buscarPorDocumento(): void {
-    const texto = this.documentoInput().trim();
-    if (!/^\d+$/.test(texto)) {
-      return;
-    }
-    if (String(this.persona()?.documento ?? '') === texto) {
-      return;
-    }
-    this.personas.getPersonaByDocumento(texto).subscribe({
-      next: (persona) => this.seleccionarPersona(persona),
-      error: (err: HttpErrorResponse) =>
-        this.error.set(this.mensajeHttp(err, `No se encontró un legajo con el documento ${texto}.`))
-    });
   }
 
   /** Carga la fila en el editor sin cambiar el código seleccionado. */
@@ -309,7 +281,6 @@ export class NovedadesComponent implements OnInit, OnDestroy {
       this.seleccionarPersona(persona);
       return;
     }
-    this.legajoInput.set(String(novedad.legajoId));
     this.personas.getPersonaByLegajo(novedad.legajoId).subscribe({
       next: (completa) => this.seleccionarPersona(completa),
       error: () => this.persona.set(null)

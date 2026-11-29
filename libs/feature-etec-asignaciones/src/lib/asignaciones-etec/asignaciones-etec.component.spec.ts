@@ -122,6 +122,7 @@ describe('AsignacionesEtecComponent', () => {
   };
 
   beforeEach(() => {
+    sessionStorage.clear();
     TestBed.configureTestingModule({
       providers: [
         provideRouter([]),
