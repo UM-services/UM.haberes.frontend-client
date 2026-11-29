@@ -13,6 +13,7 @@ import {
   switchMap,
 } from 'rxjs';
 import { API_URL } from '../tokens';
+import { olvidarLegajoActivo } from '../persona/legajo-activo.storage';
 import { ChangePasswordRequest } from './auth.models';
 
 /**
@@ -367,6 +368,9 @@ export class AuthService {
     this.facultadSimulada.set(null);
     this.currentUserSubject.next(null);
     localStorage.removeItem(SESSION_KEY);
+    // El legajo activo es de la sesión de trabajo: no debe sobrevivir al logout,
+    // a un 401 ni a un cambio de usuario.
+    olvidarLegajoActivo();
   }
 
   logout() {

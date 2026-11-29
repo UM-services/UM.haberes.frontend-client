@@ -1,5 +1,27 @@
 # Changelog
 
+## [0.35.0] - 2026-11-29
+
+### Added
+
+- **feat(`shared-api`):** **legajo activo** compartido entre las opciones de la app. El nuevo `LegajoActivoService` recuerda la persona con la que se está trabajando, persiste sólo `legajoId` + nombre para mostrar en `sessionStorage` (`haberes_legajo_activo`) y recarga la persona completa por legajo. `AuthService.clearSession()` lo descarta en logout, 401 o cambio de usuario. Al abrir otra opción, el legajo se restaura y la pantalla ejecuta su consulta normal, sin volver a buscarlo.
+- **feat(`feature-cargos`, `feature-designaciones`, `feature-anotador`, `feature-liquidacion`, `feature-bonos`, `feature-movimientos`, `feature-etec-asignaciones`, `feature-contabilidad`):** las pantallas individuales publican la persona elegida (buscador estándar, campos de legajo/DNI o filas de grilla) y restauran el legajo activo al iniciar: Cargos x Legajo, Asignación de Cargos, Asignación de Cargos con Clase, Asignación de Cursos, Anotador, Designaciones, Liquidación Individual, Novedades, Bono Individual, Archivo Individual (Santander/Otros Bancos), Excluidos, Asignación de Cargos ETEC e Imputación Individual. Administrador, Seguridad y Usuarios quedan fuera.
+- **feat(`ui-layout`):** nuevo componente **`ui-persona-exacta`** con los campos **Legajo** y **Documento** para todas las pantallas de personas. Busca por legajo (`GET /persona/{legajoId}`) o documento (`GET /persona/documento/{documento}`) con ENTER/blur, valida dígitos, evita repetir el GET del valor actual, sincroniza los campos con `[persona]`, muestra el error inline respetando el mensaje del core y emite `(seleccionada)` / `(errorBusqueda)`. Se usa junto al `ui-persona-search` estándar, nunca en su lugar.
+- **feat(`feature-cargos`, `feature-designaciones`, `feature-anotador`, `feature-liquidacion`, `feature-bonos`, `feature-movimientos`, `feature-etec-asignaciones`):** **unificación de la búsqueda de persona** en las 12 pantallas operativas. Las que sólo tenían buscador —Cargos x Legajo, Anotador, Designaciones, Cargos con Clase y Asignación de Cursos— incorporan el bloque exacto; las que duplicaban la lógica —Asignación de Cargos, ETEC, Novedades, Liquidación Individual, Bono Individual, Archivo Individual y Excluidos— la reemplazan por `ui-persona-exacta`. Las tres vías (apellido/nombre, legajo y documento) emiten al mismo funnel, por lo que el legajo activo y las cargas automáticas no cambian. En Bono Individual los campos pasan junto al buscador y la tarjeta de identificación queda como lectura. Imputación Individual, Administrador y Seguridad no se modifican.
+
+### Changed
+
+- **perf(`liquidacion`, `novedades`, `administrador`, `simulador-novedades`):** el arranque de las apps importa `UiShellComponent` y `NoAccesoComponent` por los entry points secundarios `@haberes/ui-layout/ui-shell` y `@haberes/ui-layout/no-acceso`, en lugar del barril `@haberes/ui-layout`. Así el chunk inicial no arrastra los componentes que sólo usan las rutas lazy (persona search/exact, opciones-panel, input-fecha, etc.). Liquidación pasa de **506.41 kB a 489.83 kB** y deja de emitir el warning de presupuesto inicial de 500 kB; el resto de las apps también reduce su inicial.
+- **fix(`feature-control-periodo`):** se elimina el campo **Código del adicional directivo** de los parámetros ETEC del período. El adicional directivo vuelve a usar el código fijo **990**, administrado desde la pantalla de Códigos; `ControlEtec`, `ControlEtecRequest`, `CAMPOS_CONTROL_ETEC`, el payload y los specs ya no incluyen `codigoAdicionalDirectivo`.
+
+### Tests
+
+- `legajo-activo.service.spec.ts`: persistencia sólo del legajo, restauración desde memoria y desde `sessionStorage`, 404, error de red, respuesta vieja descartada, idempotencia y limpieza.
+- `auth.service.spec.ts`: `logout` limpia el legajo activo.
+- `liquidacion-individual.component.spec.ts` / `cargos-legajo.component.spec.ts`: restauración al iniciar, cambio de legajo y `null` transitorio del buscador.
+- `persona-exacta.component.spec.ts`: etiquetas, sincronización desde `[persona]`, búsqueda por legajo y documento, no-op del mismo valor, validación de dígitos, error con mensaje del core y `limpiar()`.
+- `bono-individual.component.spec.ts` / `liquidacion-individual.component.spec.ts` / `cargos-legajo.component.spec.ts`: se retiran los casos de los métodos exactos duplicados y se agrega la verificación de que el bloque exacto emite al funnel de la pantalla.
+
 ## [0.34.0] - 2026-11-28
 
 ### Added

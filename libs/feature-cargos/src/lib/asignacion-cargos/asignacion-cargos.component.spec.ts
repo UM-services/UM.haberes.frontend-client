@@ -62,6 +62,7 @@ describe('AsignacionCargosComponent', () => {
   };
 
   beforeEach(() => {
+    sessionStorage.clear();
     TestBed.configureTestingModule({
       providers: [
         provideRouter([]),

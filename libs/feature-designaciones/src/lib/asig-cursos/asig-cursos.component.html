@@ -255,6 +255,12 @@
                 (seleccionada)="onDocente($event)"
               />
             </div>
+            <div class="col-span-2">
+              <ui-persona-exacta
+                [persona]="personaSeleccionada()"
+                (seleccionada)="onDocente($event)"
+              />
+            </div>
             <div>
               <label for="asig-cargo-tipo" class="um-label">Cargo</label>
               <select id="asig-cargo-tipo" [(ngModel)]="cargoAltaSeleccionado"

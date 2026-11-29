@@ -10,6 +10,8 @@ export * from './lib/acceso-denegado.service';
 export * from './lib/acceso.constants';
 export * from './lib/inactividad.config';
 export * from './lib/persona/persona-search.service';
+export * from './lib/persona/legajo-activo.service';
+export * from './lib/persona/legajo-activo.storage';
 export * from './lib/tokens';
 export * from './lib/error.interceptor';
 export * from './lib/auth.interceptor';

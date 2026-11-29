@@ -4,7 +4,7 @@ import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { of } from 'rxjs';
 
-import { AuthService, Persona } from '@haberes/shared-api';
+import { AuthService, Persona, guardarLegajoActivo, leerLegajoActivo } from '@haberes/shared-api';
 
 import { LiquidacionIndividualComponent } from './liquidacion-individual.component';
 import { FichaLiquidacionIndividual } from './liquidacion-individual.models';
@@ -75,6 +75,7 @@ describe('LiquidacionIndividualComponent', () => {
   });
 
   beforeEach(() => {
+    sessionStorage.clear();
     TestBed.configureTestingModule({
       providers: [
         provideRouter([]),
@@ -104,6 +105,30 @@ describe('LiquidacionIndividualComponent', () => {
     expect(component.ficha()?.legajoId).toBe(1001);
     expect(component.acciones()?.puedeLiquidar).toBe(true);
     expect(component.legajoSolicitante()).toBe(999);
+  });
+
+  it('restaura el legajo activo al iniciar y carga la ficha una sola vez', () => {
+    guardarLegajoActivo({ version: 1, legajoId: 1001, apellidoNombre: 'PEREZ, ANA' });
+
+    const fixture = TestBed.createComponent(LiquidacionIndividualComponent);
+    const nuevo = fixture.componentInstance;
+
+    httpMock.expectOne('/api/haberes/core/persona/1001').flush(persona);
+    httpMock.expectOne('/api/haberes/core/liquidacion-individual/1001/2026/11').flush(fichaBase());
+
+    expect(nuevo.persona()?.legajoId).toBe(1001);
+    expect(leerLegajoActivo()?.legajoId).toBe(1001);
+    httpMock.expectNone('/api/haberes/core/persona/1001');
+  });
+
+  it('un null del buscador no borra el legajo activo', () => {
+    component.seleccionarPersona(persona);
+    httpMock.expectOne('/api/haberes/core/liquidacion-individual/1001/2026/11').flush(fichaBase());
+
+    component.onPersonaSeleccionada(null);
+
+    expect(component.persona()).toBeNull();
+    expect(leerLegajoActivo()?.legajoId).toBe(1001);
   });
 
   it('navega el período con wrap de año', () => {

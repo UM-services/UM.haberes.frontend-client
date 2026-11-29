@@ -6,13 +6,13 @@ import { Observable, take } from 'rxjs';
 
 import {
   AuthService,
+  LegajoActivoService,
   Persona,
-  PersonaSearchService,
   fechaInput,
   fechaPayload,
   mensajeDeError
 } from '@haberes/shared-api';
-import { FechaPipe, ImportePipe, InputFechaComponent, PersonaSearchComponent } from '@haberes/ui-layout';
+import { FechaPipe, ImportePipe, InputFechaComponent, PersonaExactaComponent, PersonaSearchComponent } from '@haberes/ui-layout';
 
 import { AsignacionesEtecService } from './asignaciones-etec.service';
 import {
@@ -46,17 +46,15 @@ import {
   selector: 'haberes-asignaciones-etec',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.Eager,
-  imports: [CommonModule, FormsModule, PersonaSearchComponent, FechaPipe, ImportePipe, InputFechaComponent],
+  imports: [CommonModule, FormsModule, PersonaSearchComponent, PersonaExactaComponent, FechaPipe, ImportePipe, InputFechaComponent],
   templateUrl: './asignaciones-etec.component.html'
 })
 export class AsignacionesEtecComponent {
   private readonly auth = inject(AuthService);
-  private readonly personas = inject(PersonaSearchService);
   private readonly service = inject(AsignacionesEtecService);
+  private readonly legajoActivo = inject(LegajoActivoService);
 
   readonly persona = signal<Persona | null>(null);
-  readonly legajoInput = signal<string>('');
-  readonly documentoInput = signal<string>('');
 
   readonly asignaciones = signal<AsignacionEtec[]>([]);
   readonly cargos = signal<CategoriaEtec[]>([]);
@@ -193,6 +191,13 @@ export class AsignacionesEtecComponent {
     this.cargarCatalogos();
     this.cargarValorPunto();
     this.cargarAcreditacion();
+
+    // Restaura la persona con la que se venía trabajando en otra opción.
+    this.legajoActivo.restaurar().subscribe((persona) => {
+      if (persona) {
+        this.seleccionarPersona(persona);
+      }
+    });
   }
 
   // --- Persona -------------------------------------------------------------
@@ -205,43 +210,9 @@ export class AsignacionesEtecComponent {
     this.seleccionarPersona(persona);
   }
 
-  buscarPorLegajo(): void {
-    const texto = this.legajoInput().trim();
-    if (!/^\d+$/.test(texto)) {
-      return;
-    }
-    if (this.persona()?.legajoId === Number(texto) && this.hayPersona()) {
-      return;
-    }
-    this.personas.getPersonaByLegajo(Number(texto)).subscribe({
-      next: (persona) => this.seleccionarPersona(persona),
-      error: (err: HttpErrorResponse) =>
-        this.error.set(this.mensajeHttp(err, `No se encontró un legajo con el número ${texto}.`))
-    });
-  }
-
-  buscarPorDocumento(): void {
-    const texto = this.documentoInput().trim();
-    if (!/^\d+$/.test(texto)) {
-      return;
-    }
-    const documentoActual = this.persona()?.documento;
-    if (documentoActual !== undefined && documentoActual !== null && String(documentoActual) === texto) {
-      return;
-    }
-    this.personas.getPersonaByDocumento(texto).subscribe({
-      next: (persona) => this.seleccionarPersona(persona),
-      error: (err: HttpErrorResponse) =>
-        this.error.set(this.mensajeHttp(err, `No se encontró una persona con el documento ${texto}.`))
-    });
-  }
-
   private seleccionarPersona(persona: Persona): void {
+    this.legajoActivo.fijar(persona);
     this.persona.set(persona);
-    this.legajoInput.set(String(persona.legajoId));
-    this.documentoInput.set(
-      persona.documento === null || persona.documento === undefined ? '' : String(persona.documento)
-    );
     this.limpiarMensajes();
     this.resetFormulario();
     this.cargarAsignaciones();
@@ -251,8 +222,6 @@ export class AsignacionesEtecComponent {
 
   private limpiarPersona(): void {
     this.persona.set(null);
-    this.legajoInput.set('');
-    this.documentoInput.set('');
     this.asignaciones.set([]);
     this.presentismos.set([]);
     this.presentismoHoras.set(null);

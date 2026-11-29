@@ -237,9 +237,6 @@ export class ControlPeriodoComponent implements OnInit {
 
   textoEtec(campo: CampoControlEtec): string {
     const valor = this.numero(this.etecForm[campo.campo]);
-    if (campo.tipo === 'codigo') {
-      return valor > 0 ? `Código ${valor}` : 'Sin configurar';
-    }
     const texto = new Intl.NumberFormat('es-AR', {
       minimumFractionDigits: campo.decimales,
       maximumFractionDigits: campo.decimales,
@@ -266,7 +263,6 @@ export class ControlPeriodoComponent implements OnInit {
       montoFijoCargo: this.numero(control.montoFijoCargo),
       horasReferenciaCargo: this.numero(control.horasReferenciaCargo),
       basicoMaestroGrado: this.numero(control.basicoMaestroGrado),
-      codigoAdicionalDirectivo: control.codigoAdicionalDirectivo,
       porcentajePresentismo: this.numero(control.porcentajePresentismo),
       porcentajeAdicionalCarrera: this.numero(control.porcentajeAdicionalCarrera),
       garantia: this.numero(control.garantia),

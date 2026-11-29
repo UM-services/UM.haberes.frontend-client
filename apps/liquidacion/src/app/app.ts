@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { PermisosService } from '@haberes/shared-api';
-import { MenuGroup, UiShellComponent } from '@haberes/ui-layout';
+import type { MenuGroup } from '@haberes/ui-layout';
+import { UiShellComponent } from '@haberes/ui-layout/ui-shell';
 import { MENU_GROUPS } from './menu-options.data';
 
 @Component({
