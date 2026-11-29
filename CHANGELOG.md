@@ -1,5 +1,28 @@
 # Changelog
 
+## [0.36.0] - 2026-11-29
+
+### Added
+
+- **feat(`ui-layout`):** nuevo componente **`ui-autocomplete`** (`UiAutocompleteComponent`) para todo campo que busque y muestre opciones. El panel se renderiza en el **overlay del CDK** (`OverlayModule`, posición debajo/arriba del input), fuera del DOM de la pantalla, por lo que ya no lo recorta el `overflow-hidden` de una tarjeta; abre y cierra con `Escape`/`Tab`, flechas mueven el resaltado con desplazamiento al ítem activo y `Enter` confirma. No hace HTTP: el padre resuelve `[opciones]` (`OpcionAutocomplete` con `id`, `etiqueta`, `detalle` y flags de monoespaciado) y `[cargando]`, recibe `(escrito)` en cada tecla, `(buscar)` con debounce desde `[minCaracteres]` y `(seleccionada)`; `[formatear]` define el texto que queda en el campo, `[texto]` precarga sin disparar búsqueda y `limpiar()`/`cerrar()` lo resetean. El ancho del panel se calcula al abrir y al redimensionar (`anchoMinimo` 320, `anchoMaximo` 560, alto `maxAlto` 320) con recorte al viewport, y expone `role="combobox"`/`listbox` con `aria-activedescendant`. Se exporta desde el barril `@haberes/ui-layout`.
+- **feat(`feature-liquidacion`):** la búsqueda de **Concepto** en **Novedades** pasa a `ui-autocomplete` con panel ancho (`anchoMinimo` 560), resultados como código monoespaciado + nombre, formato *código - nombre* al elegir, texto de carga y de "sin coincidencias". Las consultas se serializan con `switchMap` (gana el último término, sin respuestas fuera de orden) y sólo se disparan desde **2 caracteres**; por debajo se limpia la grilla igual que antes.
+
+### Changed
+
+- **refactor(`ui-layout`):** **`ui-persona-search`** delega campo, panel, teclado y accesibilidad en `ui-autocomplete`: conserva la búsqueda desde el primer carácter, el formato *Apellido, Nombre (legajo)*, la recarga de la persona por legajo al elegir y la emisión de `null` al editar una selección, pero el debounce (250 ms) y el cierre del panel viven ahora en el componente compartido. Se elimina el input **`panelClases`**; los usos de Asignación de Cursos y Personas dejan de pasar `z-50 max-h-*`, ya que el overlay no depende del layout de la tarjeta.
+- **docs(`AGENTS.md`):** se documenta `ui-autocomplete` como estándar obligatorio para búsquedas con desplegable, se prohíbe reimplementar el panel con `position: absolute` dentro de tarjetas o mitigarlo con `max-h-40`/`panelClases`, y se describe el contrato y los inputs de ancho/alto. La lista de inputs de `ui-persona-search` ya no incluye `panelClases`.
+- **chore(`deps`):** `@angular/cdk` (`^22.1.8`) pasa a ser dependencia directa para usar el overlay; el lockfile incorpora el paquete y ajusta `parse5`/`entities` al árbol de producción.
+
+### Fixed
+
+- **fix(`feature-liquidacion`):** el desplegable de **Código** de **Liquidación Individual** ya no queda recortado a ~20 px por el `overflow-hidden` de la tarjeta: la tarjeta vuelve a `um-card` sin recorte y el buscador usa `ui-autocomplete` con panel de 520 px de ancho. La búsqueda exige **2 caracteres** (antes 1), serializa las consultas con `switchMap` y descarta respuestas fuera de orden, muestra `buscandoCodigos()` mientras consulta y deja limpio el editor con `limpiar()` del componente.
+
+### Tests
+
+- `autocomplete.component.spec.ts`: apertura del panel en el overlay (las opciones no quedan en el DOM del componente), emisión única de `(buscar)` tras el debounce y `(escrito)` por tecla, umbral `minCaracteres` con cierre del panel, navegación con flechas y `Enter` escribiendo el texto formateado, `Escape` sin borrar el texto, estados de carga y vacío, `[texto]` externo sin búsqueda, `limpiar()` sin emisión y ancho del panel entre `anchoMinimo` y `anchoMaximo`.
+- `persona-search.component.spec.ts`: los casos de panel y teclado leen el estado del `ui-autocomplete` interno, el formato de opciones *Apellido, Nombre (legajo)* y la limpieza del overlay entre pruebas.
+- `novedades.component.spec.ts`: la selección de código carga primero las opciones y luego resuelve la fila desde la opción elegida.
+
 ## [0.35.0] - 2026-11-29
 
 ### Added

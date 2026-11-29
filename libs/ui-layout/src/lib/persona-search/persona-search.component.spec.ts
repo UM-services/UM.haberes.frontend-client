@@ -34,6 +34,8 @@ describe('PersonaSearchComponent', () => {
   afterEach(() => {
     vi.useRealTimers();
     httpMock.verify();
+    fixture.destroy();
+    document.querySelectorAll('.cdk-overlay-container').forEach((nodo) => nodo.remove());
   });
 
   async function escribir(termino: string): Promise<void> {
@@ -42,6 +44,10 @@ describe('PersonaSearchComponent', () => {
     input.dispatchEvent(new Event('input'));
     await vi.advanceTimersByTimeAsync(400);
     fixture.detectChanges();
+  }
+
+  function tecla(key: string): void {
+    component.autocomplete!.onTecla(new KeyboardEvent('keydown', { key }));
   }
 
   it('busca desde el primer carácter sin umbral mínimo (como el modal legacy)', async () => {
@@ -53,7 +59,7 @@ describe('PersonaSearchComponent', () => {
     req.flush([persona]);
 
     expect(component.resultados()).toEqual([persona]);
-    expect(component.panelAbierto()).toBe(true);
+    expect(component.autocomplete!.panelAbierto()).toBe(true);
   });
 
   it('divide la cadena por espacios y envía cada palabra como condición', async () => {
@@ -66,26 +72,28 @@ describe('PersonaSearchComponent', () => {
     expect(component.resultados().length).toBe(1);
   });
 
-  it('muestra las coincidencias como "Apellido, Nombre (legajo)" (textFound legacy)', async () => {
+  it('arma las opciones como "Apellido, Nombre (legajo)" (textFound legacy)', async () => {
     await escribir('gar');
     httpMock.expectOne('/api/haberes/core/persona/search').flush([persona]);
     fixture.detectChanges();
+    fixture.detectChanges();
 
-    const opcion = fixture.nativeElement.querySelector('li[role="option"]');
-    expect(opcion.textContent).toContain('García, Ana');
-    expect(opcion.textContent).toContain('(123)');
+    expect(component.opciones()).toEqual([
+      { id: 123, etiqueta: 'García, Ana', detalle: '(123)', monoDetalle: true }
+    ]);
   });
 
   it('navega con flechas y confirma con ENTER recargando la persona completa (findSearch legacy)', async () => {
     await escribir('gar');
     httpMock.expectOne('/api/haberes/core/persona/search').flush([persona]);
+    fixture.detectChanges();
 
-    component.onTecla(new KeyboardEvent('keydown', { key: 'ArrowDown' }));
-    expect(component.indiceActivo()).toBe(0);
+    tecla('ArrowDown');
+    expect(component.autocomplete!.indiceActivo()).toBe(0);
 
     const entregas: Array<Persona | null> = [];
     component.seleccionada.subscribe((p) => entregas.push(p));
-    component.onTecla(new KeyboardEvent('keydown', { key: 'Enter' }));
+    tecla('Enter');
 
     const getReq = httpMock.expectOne('/api/haberes/core/persona/123');
     expect(getReq.request.method).toBe('GET');
@@ -93,32 +101,37 @@ describe('PersonaSearchComponent', () => {
 
     expect(entregas).toEqual([{ ...persona, estado: 1 }]);
     expect(component.termino()).toBe('García, Ana');
-    expect(component.panelAbierto()).toBe(false);
+    expect(component.autocomplete!.panelAbierto()).toBe(false);
   });
 
   it('ESC cierra el panel de resultados', async () => {
     await escribir('gar');
     httpMock.expectOne('/api/haberes/core/persona/search').flush([persona]);
+    fixture.detectChanges();
 
-    component.onTecla(new KeyboardEvent('keydown', { key: 'Escape' }));
-    expect(component.panelAbierto()).toBe(false);
+    tecla('Escape');
+    expect(component.autocomplete!.panelAbierto()).toBe(false);
   });
 
   it('con el panel cerrado, las flechas abren el resaltado de la primera coincidencia', async () => {
     await escribir('gar');
     httpMock.expectOne('/api/haberes/core/persona/search').flush([persona]);
+    fixture.detectChanges();
 
-    component.onTecla(new KeyboardEvent('keydown', { key: 'Escape' }));
-    component.onTecla(new KeyboardEvent('keydown', { key: 'ArrowDown' }));
-    expect(component.panelAbierto()).toBe(true);
-    expect(component.indiceActivo()).toBe(0);
+    tecla('Escape');
+    tecla('ArrowDown');
+    expect(component.autocomplete!.panelAbierto()).toBe(true);
+    expect(component.autocomplete!.indiceActivo()).toBe(0);
   });
 
   it('elegir una coincidencia recarga por legajo y deja de mostrar resultados', () => {
+    component.resultados.set([persona]);
+    fixture.detectChanges();
+
     const entregas: Array<Persona | null> = [];
     component.seleccionada.subscribe((p) => entregas.push(p));
 
-    component.elegir(persona);
+    component.onSeleccionada({ id: persona.legajoId, etiqueta: 'García, Ana', detalle: '(123)' });
     httpMock.expectOne('/api/haberes/core/persona/123').flush({ ...persona, estado: 1 });
 
     expect(component.resultados()).toEqual([]);
@@ -127,7 +140,10 @@ describe('PersonaSearchComponent', () => {
   });
 
   it('la escritura posterior deselecciona una vez y conserva el texto tipeado pese al eco del padre', async () => {
-    component.elegir(persona);
+    component.resultados.set([persona]);
+    fixture.detectChanges();
+
+    component.onSeleccionada({ id: persona.legajoId, etiqueta: 'García, Ana', detalle: '(123)' });
     const detalle = { ...persona, estado: 1 };
     httpMock.expectOne('/api/haberes/core/persona/123').flush(detalle);
 
@@ -179,6 +195,6 @@ describe('PersonaSearchComponent', () => {
     await escribir('   ');
 
     httpMock.expectNone('/api/haberes/core/persona/search');
-    expect(component.panelAbierto()).toBe(false);
+    expect(component.autocomplete!.panelAbierto()).toBe(false);
   });
 });

@@ -1,4 +1,5 @@
 export * from './lib/ui-shell/ui-shell';
+export * from './lib/autocomplete/autocomplete.component';
 export * from './lib/opciones-panel/opciones-panel.component';
 export * from './lib/persona-search/persona-search.component';
 export * from './lib/persona-exacta/persona-exacta.component';
