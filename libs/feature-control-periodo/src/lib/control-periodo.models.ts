@@ -244,8 +244,6 @@ export interface ControlEtec {
   montoFijoCargo: number | null;
   horasReferenciaCargo: number | null;
   basicoMaestroGrado: number | null;
-  /** `codigo_id` del adicional directivo; null o 0 = el período no lo liquida. */
-  codigoAdicionalDirectivo: number | null;
   porcentajePresentismo: number | null;
   porcentajeAdicionalCarrera: number | null;
   garantia: number | null;
@@ -256,7 +254,7 @@ export interface ControlEtec {
 /** Payload de `POST /etec/control/{anho}/{mes}` (período en la ruta). */
 export type ControlEtecRequest = Omit<ControlEtec, 'controlEtecId' | 'anho' | 'mes'>;
 
-export type TipoCampoEtec = 'importe' | 'porcentaje' | 'numero' | 'codigo';
+export type TipoCampoEtec = 'importe' | 'porcentaje' | 'numero';
 
 export interface CampoControlEtec {
   campo: keyof ControlEtecRequest;
@@ -296,13 +294,6 @@ export const CAMPOS_CONTROL_ETEC: CampoControlEtec[] = [
     tipo: 'importe',
   },
   {
-    campo: 'codigoAdicionalDirectivo',
-    label: 'Código del adicional directivo',
-    step: '1',
-    decimales: 0,
-    tipo: 'codigo',
-  },
-  {
     campo: 'porcentajePresentismo',
     label: 'Presentismo',
     step: '0.01',
@@ -339,7 +330,6 @@ export function controlEtecVacio(): ControlEtecRequest {
     montoFijoCargo: 0,
     horasReferenciaCargo: 0,
     basicoMaestroGrado: 0,
-    codigoAdicionalDirectivo: null,
     porcentajePresentismo: 20,
     porcentajeAdicionalCarrera: 10,
     garantia: 0,
