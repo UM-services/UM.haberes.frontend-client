@@ -102,8 +102,11 @@ describe('NovedadesComponent', () => {
     flushAcreditacion(anho, mes);
   };
 
+  const opcionCodigo = { id: codigo.codigoId, etiqueta: String(codigo.codigoId), detalle: codigo.nombre };
+
   const elegirCodigo = (novedades: Novedad[] = []): void => {
-    component.seleccionarCodigo(codigo);
+    component.codigos.set([codigo]);
+    component.seleccionarCodigo(opcionCodigo);
     httpMock.expectOne(`/api/haberes/core/novedad/codigo/27/${component.anho()}/${component.mes()}`)
       .flush(novedades);
   };
@@ -130,7 +133,8 @@ describe('NovedadesComponent', () => {
     component.mes.set(11);
     fixture.detectChanges();
     flushAcreditacion(2026, 11, 1);
-    component.seleccionarCodigo(codigo);
+    component.codigos.set([codigo]);
+    component.seleccionarCodigo(opcionCodigo);
     httpMock.expectOne('/api/haberes/core/novedad/codigo/27/2026/11').flush([]);
     fixture.detectChanges();
 
