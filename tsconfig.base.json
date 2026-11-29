@@ -14,6 +14,8 @@
     "module": "preserve",
     "paths": {
       "@haberes/ui-layout": ["./libs/ui-layout/src/index.ts"],
+      "@haberes/ui-layout/ui-shell": ["./libs/ui-layout/src/lib/ui-shell/ui-shell.ts"],
+      "@haberes/ui-layout/no-acceso": ["./libs/ui-layout/src/lib/no-acceso/no-acceso.ts"],
       "@haberes/shared-api": ["./libs/shared-api/src/index.ts"],
       "@haberes/ui-auth": ["./libs/ui-auth/src/index.ts"],
       "@haberes/feature-designaciones": ["./libs/feature-designaciones/src/index.ts"],

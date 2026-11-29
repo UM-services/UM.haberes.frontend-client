@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { NOVEDADES_MENU_ITEMS } from '@haberes/novedades-menu';
 import { PermisosService } from '@haberes/shared-api';
-import { UiShellComponent } from '@haberes/ui-layout';
+import { UiShellComponent } from '@haberes/ui-layout/ui-shell';
 import { FacultadBarComponent } from './facultad-bar/facultad-bar.component';
 
 @Component({
