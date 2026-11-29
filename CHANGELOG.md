@@ -1,5 +1,25 @@
 # Changelog
 
+## [0.34.0] - 2026-11-28
+
+### Added
+
+- **feat(`feature-anotador`):** la pantalla de **Anotaciones** pasa a un esquema de bandeja + detalle para el visado. Cada novedad de la bandeja muestra docente, legajo, texto y facultad, con un **filtro local multi-palabra** (sin distinguir mayúsculas ni tildes) sobre apellido/nombre, legajo, texto de la novedad y facultad, contador de coincidencias y estados vacíos propios. El panel derecho muestra el historial del docente separado por el **período en revisión** y un bloque colapsable con los períodos anteriores agrupados por mes/año.
+- **feat(`feature-anotador`):** el visado permite **cambiar una decisión ya registrada** (**Cambiar decisión**, con confirmación y aviso de que se modifica una resolución existente); la respuesta registrada se precarga y el estado **Autorizada / Rechazada / Pendiente** se muestra en la bandeja, el detalle y el historial.
+- **feat(`feature-designaciones`):** **Autorizar Novedades** pasa a bandeja + detalle lateral. La grilla muestra el tipo de la novedad como chips que pueden combinarse (**Alta**, **Cambio**, **Baja**), y el detalle informa curso, cargo, horas, desarraigo, solicitud de la facultad y respuesta registrada. Antes de autorizar se consulta el **cargo vigente** del docente en el curso (`GET /api/haberes/core/cursoCargo/curso/{cursoId}/{anho}/{mes}`, cacheado por curso y período) y se describe en lenguaje llano el **efecto de autorizar**, comparándolo con ese cargo.
+- **feat(`feature-designaciones`):** el detalle informa el **alcance de la decisión**: las novedades pendientes del mismo legajo + curso + período que el backend resuelve junto con la seleccionada, y cuántas novedades revierte **Anular novedad** del mismo grupo ya resuelto.
+
+### Changed
+
+- **refactor(`feature-anotador`):** `AnotadorService` tipa sus lecturas con `AnotadorRow` en lugar de `any[]`. Los tipos `AnotadorRow`, `EstadoAnotacion`, `GrupoHistorial` y `TabAnotador` y las funciones de estado, filtro y agrupación viven en `anotador.models.ts` / `anotador.lista.ts`. El historial no se vuelve a pedir al cambiar de novedad del mismo legajo y las respuestas fuera de orden se descartan.
+- **refactor(`feature-designaciones`):** las novedades se deduplican por id y el nuevo tipo `CursoCargoActual` cubre los cargos vigentes del curso, cuya caché se invalida al autorizar, rechazar o anular.
+
+### Tests
+
+- `anotador.lista.spec.ts`: estado derivado de los flags, etiquetas, filtro por texto/legajo/facultad con AND de palabras y agrupación del histórico anterior.
+- `autorizar-novedades.lista.spec.ts`: deduplicación, grupo de novedades por legajo/curso/período, cargo vigente y descripción del efecto de autorizar.
+- `autorizar-novedades.service.spec.ts`: `getCargosCurso` hace `GET /api/haberes/core/cursoCargo/curso/{cursoId}/{anho}/{mes}`.
+
 ## [0.33.0] - 2026-11-28
 
 ### Added
