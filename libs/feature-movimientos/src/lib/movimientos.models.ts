@@ -43,6 +43,90 @@ export interface ArchivoAcreditacionResponse {
   advertencias: string[];
 }
 
+export type EstadoArchivoAcreditacionJob =
+  | 'PENDIENTE'
+  | 'EN_PROCESO'
+  | 'COMPLETADO'
+  | 'ERROR'
+  | 'CANCELADO';
+
+export type EtapaArchivoAcreditacionJob = 'ENCOLADO' | 'PREPARANDO' | 'GENERANDO' | 'GUARDANDO';
+
+/** Pedido de generación masiva asíncrona. No incluye individual ni legajos. */
+export interface ArchivoAcreditacionJobRequest {
+  anho: number;
+  mes: number;
+  /** ISO yyyy-MM-dd (sin hora). */
+  fechaPago: string;
+  numEnvio?: number;
+  salida?: string;
+  dependenciaId?: number;
+  codigoId?: number;
+  cci?: boolean;
+}
+
+export interface ArchivoAcreditacionJob {
+  jobId: string;
+  banco: Banco;
+  estado: EstadoArchivoAcreditacionJob;
+  etapa: EtapaArchivoAcreditacionJob | null;
+  anho: number;
+  mes: number;
+  fechaPago: string;
+  numEnvio: number;
+  salida: string;
+  dependenciaId: number;
+  codigoId: number;
+  cci: boolean;
+  completo: boolean;
+  totalLegajos: number;
+  procesados: number;
+  progreso: number;
+  cantidad: number | null;
+  total: number | null;
+  nombreArchivo: string | null;
+  hashSha256?: string | null;
+  mensaje: string | null;
+  contenidoDisponible: boolean;
+  iniciado: string | null;
+  finalizado: string | null;
+  created: string | null;
+}
+
+export interface OrdenPagoAcreditacionBanco {
+  banco: Banco;
+  jobId: string | null;
+  estado: EstadoArchivoAcreditacionJob | 'SIN_ARCHIVO';
+  cantidad: number | null;
+  total: number | null;
+  completo: boolean;
+  generadoEn: string | null;
+}
+
+export interface OrdenPagoAcreditacionOrden {
+  existe: boolean;
+  acreditacionPagoId: number | null;
+  puntoVenta: number | null;
+  numeroComprobante: number | null;
+  totalSantander: number | null;
+  totalOtrosBancos: number | null;
+}
+
+export interface OrdenPagoAcreditacionEstado {
+  anho: number;
+  mes: number;
+  fechaPago: string;
+  bancos: OrdenPagoAcreditacionBanco[];
+  orden: OrdenPagoAcreditacionOrden;
+}
+
+export interface OrdenPagoAcreditacionRequest {
+  anho: number;
+  mes: number;
+  fechaPago: string;
+  forzarParcial?: boolean;
+}
+
 export interface FilaAcreditacion {
   legajoBancoId: number;
   legajoId: number;

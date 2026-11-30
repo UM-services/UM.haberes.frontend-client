@@ -48,6 +48,68 @@ describe('AcreditacionArchivoService', () => {
     });
   });
 
+  it('crea un job masivo en el endpoint asíncrono', () => {
+    service
+      .crearJob('santander', {
+        anho: 2026,
+        mes: 11,
+        fechaPago: '2026-11-30',
+        numEnvio: 1,
+        salida: 'T',
+        dependenciaId: 0,
+        codigoId: 0,
+        cci: false,
+      })
+      .subscribe();
+
+    const peticion = httpMock.expectOne(`${base}/core/acreditacion/archivo/jobs/santander`);
+    expect(peticion.request.method).toBe('POST');
+    expect(peticion.request.body.anho).toBe(2026);
+    peticion.flush({ jobId: 'job-1', estado: 'PENDIENTE' });
+  });
+
+  it('consulta el estado de un job', () => {
+    service.job('job-1').subscribe();
+
+    const peticion = httpMock.expectOne(`${base}/core/acreditacion/archivo/jobs/job-1`);
+    expect(peticion.request.method).toBe('GET');
+    peticion.flush({ jobId: 'job-1', estado: 'COMPLETADO' });
+  });
+
+  it('lista los jobs del período y banco', () => {
+    service.jobs(2026, 11, 'otrosbancos').subscribe();
+
+    const peticion = httpMock.expectOne(`${base}/core/acreditacion/archivo/jobs/periodo/2026/11/otrosbancos`);
+    expect(peticion.request.method).toBe('GET');
+    peticion.flush([]);
+  });
+
+  it('descarga el contenido binario del job', () => {
+    service.descargar('job-1').subscribe();
+
+    const peticion = httpMock.expectOne(`${base}/core/acreditacion/archivo/jobs/job-1/contenido`);
+    expect(peticion.request.method).toBe('GET');
+    expect(peticion.request.responseType).toBe('blob');
+    peticion.flush(new Blob(['H...']));
+  });
+
+  it('consulta y genera la orden de pago separada', () => {
+    service.ordenEstado(2026, 11, '2026-11-30').subscribe();
+
+    httpMock
+      .expectOne(`${base}/core/acreditacion/orden-pago/2026/11/2026-11-30`)
+      .flush({ anho: 2026, mes: 11, fechaPago: '2026-11-30', bancos: [], orden: { existe: false } });
+
+    service
+      .generarOrden({ anho: 2026, mes: 11, fechaPago: '2026-11-30', forzarParcial: false })
+      .subscribe();
+
+    const peticion = httpMock.expectOne(`${base}/core/acreditacion/orden-pago/`);
+    expect(peticion.request.method).toBe('POST');
+    expect(peticion.request.body.forzarParcial).toBe(false);
+    peticion.flush({ anho: 2026, mes: 11, fechaPago: '2026-11-30', bancos: [], orden: { existe: true } });
+  });
+
   it('prepara un legajo puntual', () => {
     service.prepararLegajo(123, 2026, 11).subscribe();
 

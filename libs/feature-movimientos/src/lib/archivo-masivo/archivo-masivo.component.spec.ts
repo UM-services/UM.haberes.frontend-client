@@ -1,26 +1,42 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { PermisosService } from '@haberes/shared-api';
+import { of, throwError } from 'rxjs';
 
+import { AcreditacionArchivoService } from '../acreditacion-archivo.service';
+import {
+  ArchivoAcreditacionJob,
+  EstadoArchivoAcreditacionJob,
+  OrdenPagoAcreditacionEstado,
+} from '../movimientos.models';
 import { ArchivoMasivoComponent } from './archivo-masivo.component';
 
 describe('ArchivoMasivoComponent', () => {
   let fixture: ComponentFixture<ArchivoMasivoComponent>;
   let component: ArchivoMasivoComponent;
   let httpMock: HttpTestingController;
+  let serviceStub: Record<string, ReturnType<typeof vi.fn>>;
 
-  const respuesta = {
-    nombreArchivo: 'santander-2026-11.txt',
-    contenido: btoa('H...'),
-    cantidad: 2,
-    total: 150000,
-    periodoAcreditado: true,
-    rechazos: [
-      { legajoId: 9, apellidoNombre: 'Pérez, Juan', motivo: 'Excluido', importe: 1000, subtotal: 1000 },
+  const estadoVacio: OrdenPagoAcreditacionEstado = {
+    anho: 2026,
+    mes: 11,
+    fechaPago: '2026-11-30',
+    bancos: [
+      sinArchivo('santander'),
+      sinArchivo('otrosbancos'),
     ],
+    orden: {
+      existe: false,
+      acreditacionPagoId: null,
+      puntoVenta: null,
+      numeroComprobante: null,
+      totalSantander: null,
+      totalOtrosBancos: null,
+    },
   };
 
-  beforeEach(async () => {
+  beforeEach(() => {
     Object.defineProperty(URL, 'createObjectURL', {
       value: () => 'blob:test',
       writable: true,
@@ -33,8 +49,28 @@ describe('ArchivoMasivoComponent', () => {
     });
     vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => undefined);
 
+    serviceStub = {
+      crearJob: vi.fn(),
+      job: vi.fn(),
+      jobs: vi.fn().mockReturnValue(of([])),
+      rechazos: vi.fn().mockReturnValue(of([])),
+      descargar: vi.fn().mockReturnValue(of(new Blob(['x']))),
+      reintentar: vi.fn(),
+      ordenEstado: vi.fn().mockReturnValue(of(estadoVacio)),
+      generarOrden: vi.fn(),
+      eliminarPeriodo: vi.fn().mockReturnValue(of(void 0)),
+      generar: vi.fn(),
+      prepararLegajo: vi.fn(),
+      prepararPeriodo: vi.fn(),
+    };
+
     TestBed.configureTestingModule({
-      providers: [provideHttpClient(), provideHttpClientTesting()],
+      providers: [
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        { provide: AcreditacionArchivoService, useValue: serviceStub },
+        { provide: PermisosService, useValue: { hasPermiso: () => true } },
+      ],
     });
     httpMock = TestBed.inject(HttpTestingController);
     fixture = TestBed.createComponent(ArchivoMasivoComponent);
@@ -60,46 +96,67 @@ describe('ArchivoMasivoComponent', () => {
     expect(component.salida()).toBe('T');
   });
 
-  it('genera el archivo con el body esperado y muestra rechazos', () => {
-    component.anho.set(2026);
-    component.mes.set(11);
-    component.fechaPago.set('2026-11-30');
-    component.numEnvio.set(0);
-    component.administrativos.set(true);
+  it('crea el job con el body esperado y muestra rechazos al completar', () => {
+    vi.useFakeTimers();
+    try {
+      const pendiente = job('PENDIENTE', 0);
+      const completado = job('COMPLETADO', 100);
+      serviceStub['crearJob'].mockReturnValue(of(pendiente));
+      serviceStub['job'].mockReturnValue(of(completado));
+      serviceStub['rechazos'].mockReturnValue(
+        of([
+          {
+            legajoId: 9,
+            apellidoNombre: 'Pérez, Juan',
+            motivo: 'Excluido',
+            importe: 1000,
+            subtotal: 1000,
+          },
+        ]),
+      );
+      component.anho.set(2026);
+      component.mes.set(11);
+      component.fechaPago.set('2026-11-30');
+      component.numEnvio.set(0);
+      component.administrativos.set(true);
 
-    component.generar();
+      component.generar();
+      vi.advanceTimersByTime(0);
 
-    const peticion = httpMock.expectOne('/api/haberes/core/acreditacion/archivo/santander');
-    expect(peticion.request.method).toBe('POST');
-    expect(peticion.request.body).toEqual({
-      anho: 2026,
-      mes: 11,
-      fechaPago: '2026-11-30',
-      numEnvio: 1,
-      salida: 'A',
-      dependenciaId: 0,
-      codigoId: 0,
-      cci: false,
-      individual: false,
-    });
-
-    peticion.flush(respuesta);
-
-    expect(component.rechazos().length).toBe(1);
-    expect(component.mensaje()).toContain('santander-2026-11.txt');
-    expect(component.generando()).toBe(false);
+      expect(serviceStub['crearJob']).toHaveBeenCalledWith('santander', {
+        anho: 2026,
+        mes: 11,
+        fechaPago: '2026-11-30',
+        numEnvio: 1,
+        salida: 'A',
+        dependenciaId: 0,
+        codigoId: 0,
+        cci: false,
+      });
+      expect(component.rechazos().length).toBe(1);
+      expect(component.mensaje()).toContain('santander-2026-11.txt');
+      expect(component.generando()).toBe(false);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
-  it('envía CCI sólo para Otros Bancos', () => {
-    fixture.componentRef.setInput('banco', 'otrosbancos');
-    component.cci.set(true);
-    component.fechaPago.set('2026-11-30');
+  it('se engancha al job existente cuando el backend responde 409', () => {
+    vi.useFakeTimers();
+    try {
+      const pendiente = job('PENDIENTE', 0);
+      serviceStub['crearJob'].mockReturnValue(throwError(() => ({ status: 409, error: pendiente })));
+      serviceStub['job'].mockReturnValue(of(job('COMPLETADO', 100)));
+      component.fechaPago.set('2026-11-30');
 
-    component.generar();
+      component.generar();
+      vi.advanceTimersByTime(0);
 
-    const peticion = httpMock.expectOne('/api/haberes/core/acreditacion/archivo/otrosbancos');
-    expect(peticion.request.body.cci).toBe(true);
-    peticion.flush({ ...respuesta, nombreArchivo: 'otrosbancos-2026-11-cci.txt' });
+      expect(component.jobActivo()?.jobId).toBe('job-1');
+      expect(component.generando()).toBe(false);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it('exige fecha de pago antes de llamar al backend', () => {
@@ -107,20 +164,87 @@ describe('ArchivoMasivoComponent', () => {
 
     component.generar();
 
-    httpMock.expectNone('/api/haberes/core/acreditacion/archivo/santander');
+    expect(serviceStub['crearJob']).not.toHaveBeenCalled();
     expect(component.error()).toContain('fecha de pago');
   });
 
   it('muestra el detalle del error 422', () => {
     component.fechaPago.set('2026-11-30');
+    serviceStub['crearJob'].mockReturnValue(
+      throwError(() => ({
+        status: 422,
+        error: { detail: 'Ningún legajo del período pudo acreditarse.' },
+      })),
+    );
 
     component.generar();
-
-    httpMock
-      .expectOne('/api/haberes/core/acreditacion/archivo/santander')
-      .flush({ detail: 'Ningún legajo del período pudo acreditarse.' }, { status: 422, statusText: 'Unprocessable Entity' });
 
     expect(component.error()).toContain('Ningún legajo');
     expect(component.generando()).toBe(false);
   });
+
+  it('genera la orden con los dos archivos completos', () => {
+    const estado = {
+      ...estadoVacio,
+      bancos: [
+        { ...sinArchivo('santander'), jobId: 'job-s', estado: 'COMPLETADO' as const },
+        { ...sinArchivo('otrosbancos'), jobId: 'job-o', estado: 'COMPLETADO' as const },
+      ],
+      orden: { ...estadoVacio.orden, existe: true, puntoVenta: 15, numeroComprobante: 9 },
+    };
+    component.ordenEstado.set(estado);
+    serviceStub['generarOrden'].mockReturnValue(of(estado));
+
+    component.generarOrden();
+
+    expect(serviceStub['generarOrden']).toHaveBeenCalledWith({
+      anho: component.anho(),
+      mes: component.mes(),
+      fechaPago: component.fechaPago(),
+      forzarParcial: false,
+    });
+    expect(component.mensaje()).toContain('PV 15-9');
+  });
 });
+
+function sinArchivo(banco: 'santander' | 'otrosbancos') {
+  return {
+    banco,
+    jobId: null,
+    estado: 'SIN_ARCHIVO' as const,
+    cantidad: null,
+    total: null,
+    completo: false,
+    generadoEn: null,
+  };
+}
+
+function job(estado: EstadoArchivoAcreditacionJob, progreso: number): ArchivoAcreditacionJob {
+  const completo = estado === 'COMPLETADO';
+  return {
+    jobId: 'job-1',
+    banco: 'santander',
+    estado,
+    etapa: completo ? 'GUARDANDO' : 'PREPARANDO',
+    anho: 2026,
+    mes: 11,
+    fechaPago: '2026-11-30',
+    numEnvio: 1,
+    salida: 'T',
+    dependenciaId: 0,
+    codigoId: 0,
+    cci: false,
+    completo: true,
+    totalLegajos: 10,
+    procesados: progreso,
+    progreso,
+    cantidad: completo ? 2 : null,
+    total: completo ? 150000 : null,
+    nombreArchivo: completo ? 'santander-2026-11.txt' : null,
+    mensaje: null,
+    contenidoDisponible: completo,
+    iniciado: '2026-11-30T10:00:00',
+    finalizado: completo ? '2026-11-30T10:05:00' : null,
+    created: '2026-11-30T10:00:00',
+  };
+}
