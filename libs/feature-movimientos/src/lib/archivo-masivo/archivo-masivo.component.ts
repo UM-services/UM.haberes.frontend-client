@@ -3,30 +3,39 @@ import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import {
   ChangeDetectionStrategy,
   Component,
+  DestroyRef,
   OnInit,
   computed,
   inject,
   input,
   signal,
 } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
-import { API_URL } from '@haberes/shared-api';
+import { API_URL, PermisosService } from '@haberes/shared-api';
 import { InputFechaComponent } from '@haberes/ui-layout';
+import { switchMap, takeWhile, timer } from 'rxjs';
 
 import { AcreditacionArchivoService } from '../acreditacion-archivo.service';
 import {
+  ArchivoAcreditacionJob,
+  ArchivoAcreditacionJobRequest,
   Banco,
   Codigo,
   Dependencia,
+  EstadoArchivoAcreditacionJob,
+  EtapaArchivoAcreditacionJob,
+  OrdenPagoAcreditacionEstado,
   RechazoAcreditacion,
 } from '../movimientos.models';
-import { descargarBase64 } from '../shared/descarga-archivo';
+import { descargarBlob } from '../shared/descarga-archivo';
 import { PeriodoNavComponent } from '../shared/periodo-nav/periodo-nav.component';
 import { RechazosGridComponent } from '../shared/rechazos-grid/rechazos-grid.component';
 
 /**
  * Generación masiva del archivo de acreditación (legacy: `frmGenSantander` y
- * `frmGenOtrosBcos`). Cambia sólo el banco: acuerdo, forma de pago y CCI.
+ * `frmGenOtrosBcos`). El archivo corre como job asíncrono; la orden de pago se
+ * genera en un paso separado a partir de los archivos completos.
  */
 @Component({
   selector: 'haberes-archivo-masivo',
@@ -46,7 +55,9 @@ export class ArchivoMasivoComponent implements OnInit {
 
   private readonly http = inject(HttpClient);
   private readonly service = inject(AcreditacionArchivoService);
+  private readonly permisos = inject(PermisosService);
   private readonly apiBase = inject(API_URL, { optional: true }) || '/api/haberes';
+  private readonly destroyRef = inject(DestroyRef);
 
   readonly esOtrosBancos = computed(() => this.banco() === 'otrosbancos');
 
@@ -70,9 +81,24 @@ export class ArchivoMasivoComponent implements OnInit {
 
   generando = signal(false);
   eliminando = signal(false);
+  ordenGenerando = signal(false);
+  jobActivo = signal<ArchivoAcreditacionJob | null>(null);
+  historial = signal<ArchivoAcreditacionJob[]>([]);
+  ordenEstado = signal<OrdenPagoAcreditacionEstado | null>(null);
   rechazos = signal<RechazoAcreditacion[]>([]);
   mensaje = signal<string | null>(null);
   error = signal<string | null>(null);
+
+  readonly progreso = computed(() => this.jobActivo()?.progreso ?? 0);
+  readonly etapa = computed(() => this.etapaTexto(this.jobActivo()?.etapa ?? null));
+  readonly bancosFaltantes = computed(() =>
+    (this.ordenEstado()?.bancos ?? []).filter((banco) => banco.estado !== 'COMPLETADO'),
+  );
+  readonly puedeGenerarOrden = computed(
+    () =>
+      this.permisos.hasPermiso('movimientos.orden_pago.generar') &&
+      (this.ordenEstado()?.bancos ?? []).some((banco) => banco.estado === 'COMPLETADO'),
+  );
 
   readonly salida = computed(() => {
     const adm = this.administrativos();
@@ -88,6 +114,8 @@ export class ArchivoMasivoComponent implements OnInit {
 
   ngOnInit(): void {
     this.cargarDependencias();
+    this.cargarHistorial();
+    this.cargarOrden();
   }
 
   cargarDependencias(): void {
@@ -103,6 +131,9 @@ export class ArchivoMasivoComponent implements OnInit {
     this.rechazos.set([]);
     this.mensaje.set(null);
     this.error.set(null);
+    this.jobActivo.set(null);
+    this.cargarHistorial();
+    this.cargarOrden();
   }
 
   buscarCodigos(): void {
@@ -148,37 +179,88 @@ export class ArchivoMasivoComponent implements OnInit {
     }
 
     this.generando.set(true);
+    const request: ArchivoAcreditacionJobRequest = {
+      anho: this.anho(),
+      mes: this.mes(),
+      fechaPago: this.fechaPago(),
+      numEnvio: this.numEnvio() || 1,
+      salida: this.salida(),
+      dependenciaId: this.dependenciaId() || 0,
+      codigoId: this.soloCodigo() ? this.codigoId() ?? 0 : 0,
+      cci: this.esOtrosBancos() ? this.cci() : false,
+    };
+    this.service.crearJob(this.banco(), request).subscribe({
+      next: (job) => this.seguirJob(job),
+      error: (err: HttpErrorResponse) => {
+        if (err.status === 409 && this.esJob(err.error)) {
+          this.seguirJob(err.error);
+          return;
+        }
+        this.generando.set(false);
+        this.error.set(this.mensajeHttp(err, 'No se pudo iniciar la generación del archivo.'));
+      },
+    });
+  }
+
+  reintentar(job: ArchivoAcreditacionJob): void {
+    this.error.set(null);
+    this.mensaje.set(null);
+    this.service.reintentar(job.jobId).subscribe({
+      next: (nuevo) => this.seguirJob(nuevo),
+      error: (err: HttpErrorResponse) => {
+        this.error.set(this.mensajeHttp(err, 'No se pudo reintentar el job.'));
+      },
+    });
+  }
+
+  descargarDeNuevo(job: ArchivoAcreditacionJob): void {
+    this.descargar(job);
+  }
+
+  generarOrden(): void {
+    if (!this.fechaPago()) {
+      this.error.set('Debe indicar la fecha de pago.');
+      return;
+    }
+    const faltantes = this.bancosFaltantes();
+    const forzarParcial = faltantes.length > 0;
+    if (
+      forzarParcial &&
+      !confirm(
+        `Falta el archivo completo de ${faltantes
+          .map((banco) => this.bancoTexto(banco.banco))
+          .join(', ')}. ¿Generar la orden de pago parcial?`,
+      )
+    ) {
+      return;
+    }
+
+    this.ordenGenerando.set(true);
+    this.error.set(null);
     this.service
-      .generar(this.banco(), {
+      .generarOrden({
         anho: this.anho(),
         mes: this.mes(),
         fechaPago: this.fechaPago(),
-        numEnvio: this.numEnvio() || 1,
-        salida: this.salida(),
-        dependenciaId: this.dependenciaId() || 0,
-        codigoId: this.soloCodigo() ? this.codigoId() ?? 0 : 0,
-        cci: this.esOtrosBancos() ? this.cci() : false,
-        individual: false,
+        forzarParcial,
       })
       .subscribe({
-        next: (respuesta) => {
-          descargarBase64(respuesta.contenido, respuesta.nombreArchivo);
-          this.rechazos.set(respuesta.rechazos ?? []);
-          this.mensaje.set(
-            `Archivo ${respuesta.nombreArchivo}: ${respuesta.cantidad} legajos por ${this.importe(
-              respuesta.total,
-            )}.${respuesta.periodoAcreditado ? ' El período quedó marcado como acreditado.' : ''}`,
-          );
-          this.generando.set(false);
+        next: (estado) => {
+          this.ordenEstado.set(estado);
+          this.ordenGenerando.set(false);
+          this.mensaje.set(this.mensajeOrden(estado));
         },
         error: (err: HttpErrorResponse) => {
-          this.error.set(this.mensajeHttp(err, 'No se pudo generar el archivo bancario.'));
-          this.generando.set(false);
+          this.ordenGenerando.set(false);
+          this.error.set(this.mensajeHttp(err, 'No se pudo generar la orden de pago.'));
         },
       });
   }
 
   eliminarPeriodo(): void {
+    if (this.generando()) {
+      return;
+    }
     if (
       !confirm(
         `¿Eliminar todos los CBUs preparados del período ${this.mes()}/${this.anho()}? ` +
@@ -195,6 +277,8 @@ export class ArchivoMasivoComponent implements OnInit {
         this.mensaje.set('CBUs del período eliminados.');
         this.rechazos.set([]);
         this.eliminando.set(false);
+        this.cargarHistorial();
+        this.cargarOrden();
       },
       error: (err: HttpErrorResponse) => {
         this.error.set(this.mensajeHttp(err, 'No se pudieron eliminar los CBUs del período.'));
@@ -205,6 +289,154 @@ export class ArchivoMasivoComponent implements OnInit {
 
   importe(valor: number | null | undefined): string {
     return new Intl.NumberFormat('es-AR', { style: 'currency', currency: 'ARS' }).format(valor ?? 0);
+  }
+
+  estadoTexto(estado: EstadoArchivoAcreditacionJob | 'SIN_ARCHIVO' | null): string {
+    switch (estado) {
+      case 'PENDIENTE':
+        return 'Pendiente';
+      case 'EN_PROCESO':
+        return 'En proceso';
+      case 'COMPLETADO':
+        return 'Completado';
+      case 'ERROR':
+        return 'Error';
+      case 'CANCELADO':
+        return 'Cancelado';
+      case 'SIN_ARCHIVO':
+        return 'Sin archivo';
+      default:
+        return '—';
+    }
+  }
+
+  etapaTexto(etapa: EtapaArchivoAcreditacionJob | null): string {
+    switch (etapa) {
+      case 'ENCOLADO':
+        return 'En cola';
+      case 'PREPARANDO':
+        return 'Preparando CBUs';
+      case 'GENERANDO':
+        return 'Generando archivo';
+      case 'GUARDANDO':
+        return 'Guardando archivo';
+      default:
+        return 'Sin etapa';
+    }
+  }
+
+  bancoTexto(banco: Banco | null): string {
+    return banco === 'otrosbancos' ? 'Otros Bancos' : 'Santander';
+  }
+
+  puedeDescargar(job: ArchivoAcreditacionJob): boolean {
+    return job.estado === 'COMPLETADO' && job.contenidoDisponible;
+  }
+
+  puedeReintentar(job: ArchivoAcreditacionJob): boolean {
+    return job.estado === 'ERROR';
+  }
+
+  mensajeOrden(estado: OrdenPagoAcreditacionEstado): string {
+    if (!estado.orden.existe) {
+      return 'No hay una orden de pago generada para el período.';
+    }
+    return `Orden de pago: PV ${estado.orden.puntoVenta ?? '—'}-${
+      estado.orden.numeroComprobante ?? '—'
+    } por ${this.importe(estado.orden.totalSantander)} + ${this.importe(
+      estado.orden.totalOtrosBancos,
+    )}.`;
+  }
+
+  private seguirJob(job: ArchivoAcreditacionJob): void {
+    this.jobActivo.set(job);
+    this.generando.set(true);
+    timer(0, 1500)
+      .pipe(
+        switchMap(() => this.service.job(job.jobId)),
+        takeWhile(
+          (actual) => actual.estado === 'PENDIENTE' || actual.estado === 'EN_PROCESO',
+          true,
+        ),
+        takeUntilDestroyed(this.destroyRef),
+      )
+      .subscribe({
+        next: (actual) => {
+          this.jobActivo.set(actual);
+          if (actual.estado === 'COMPLETADO') {
+            this.generando.set(false);
+            this.mensaje.set(
+              `Archivo ${actual.nombreArchivo}: ${actual.cantidad ?? 0} legajos por ${this.importe(
+                actual.total,
+              )}.`,
+            );
+            this.descargar(actual);
+            this.cargarRechazos(actual.jobId);
+            this.cargarHistorial();
+            this.cargarOrden();
+          } else if (actual.estado === 'ERROR' || actual.estado === 'CANCELADO') {
+            this.generando.set(false);
+            this.error.set(actual.mensaje ?? 'No se pudo generar el archivo.');
+            this.cargarHistorial();
+          }
+        },
+        error: (err: HttpErrorResponse) => {
+          this.generando.set(false);
+          this.error.set(this.mensajeHttp(err, 'Se perdió el estado del job de generación.'));
+        },
+      });
+  }
+
+  private descargar(job: ArchivoAcreditacionJob): void {
+    if (!job.contenidoDisponible || !job.nombreArchivo) {
+      return;
+    }
+    this.service.descargar(job.jobId).subscribe({
+      next: (blob) => descargarBlob(blob, job.nombreArchivo ?? 'archivo.txt'),
+      error: (err: HttpErrorResponse) => {
+        this.error.set(
+          this.mensajeHttp(err, 'El archivo se generó, pero no se pudo descargar.'),
+        );
+      },
+    });
+  }
+
+  private cargarRechazos(jobId: string): void {
+    this.service.rechazos(jobId).subscribe({
+      next: (rechazos) => this.rechazos.set(rechazos ?? []),
+      error: () => this.rechazos.set([]),
+    });
+  }
+
+  private cargarHistorial(): void {
+    this.service.jobs(this.anho(), this.mes(), this.banco()).subscribe({
+      next: (jobs) => {
+        const lista = jobs ?? [];
+        this.historial.set(lista);
+        const activo = lista.find(
+          (job) => job.estado === 'PENDIENTE' || job.estado === 'EN_PROCESO',
+        );
+        if (activo && !this.generando()) {
+          this.seguirJob(activo);
+        }
+      },
+      error: () => this.historial.set([]),
+    });
+  }
+
+  private cargarOrden(): void {
+    if (!this.fechaPago()) {
+      this.ordenEstado.set(null);
+      return;
+    }
+    this.service.ordenEstado(this.anho(), this.mes(), this.fechaPago()).subscribe({
+      next: (estado) => this.ordenEstado.set(estado),
+      error: () => this.ordenEstado.set(null),
+    });
+  }
+
+  private esJob(valor: unknown): valor is ArchivoAcreditacionJob {
+    return !!valor && typeof valor === 'object' && 'jobId' in valor;
   }
 
   private hoyIso(): string {

@@ -1,5 +1,24 @@
 # Changelog
 
+## [0.37.0] - 2026-11-30
+
+### Added
+
+- **feat(`feature-movimientos`):** la **generación masiva** del archivo de acreditación (Santander y Otros Bancos) pasa a ejecutarse como **job asíncrono**. `AcreditacionArchivoService.crearJob` hace `POST /api/haberes/core/acreditacion/archivo/jobs/{banco}` y la pantalla sigue el job cada 1,5 s con `GET /jobs/{jobId}` (`PENDIENTE`, `EN_PROCESO`, `COMPLETADO`, `ERROR`, `CANCELADO`; etapas `ENCOLADO`, `PREPARANDO`, `GENERANDO`, `GUARDANDO`), mostrando estado, etapa, legajos procesados y barra de progreso. Al completarse descarga el archivo por `GET /jobs/{jobId}/contenido` (binario), carga los rechazos por `GET /jobs/{jobId}/rechazos` y refresca el historial; si el job termina en `ERROR` permite `POST /jobs/{jobId}/reintentar`. Un `POST` que responde **409** con un job en curso se engancha a ese job en lugar de mostrar error.
+- **feat(`feature-movimientos`):** nuevo panel **Historial del período** con los jobs del banco y período (`GET /jobs/periodo/{anho}/{mes}/{banco}`): fecha, estado, legajos, total y archivo, con descarga para los completados y reintento para los fallidos.
+- **feat(`feature-movimientos`):** la **orden de pago** se genera en un paso separado a partir de los archivos completos. `GET /api/haberes/core/acreditacion/orden-pago/{anho}/{mes}/{fechaPago}` informa el estado por banco y la orden existente (PV, número de comprobante, totales Santander y Otros Bancos), y `POST /orden-pago/` la genera o regenera. La tarjeta muestra la tabla por banco, la orden vigente y los bancos con archivo faltante; si falta uno se pide confirmación y se envía `forzarParcial`. El botón requiere el permiso **`movimientos.orden_pago.generar`** (`PermisosService`), además de al menos un archivo completo.
+- **feat(`feature-movimientos`):** `movimientos.models.ts` incorpora `EstadoArchivoAcreditacionJob`, `EtapaArchivoAcreditacionJob`, `ArchivoAcreditacionJobRequest`, `ArchivoAcreditacionJob`, `OrdenPagoAcreditacionBanco`, `OrdenPagoAcreditacionOrden`, `OrdenPagoAcreditacionEstado` y `OrdenPagoAcreditacionRequest`.
+
+### Changed
+
+- **refactor(`feature-movimientos`):** el masivo deja de usar el `POST` sincrónico `/archivo/{banco}` y la descarga Base64; el endpoint sincrónico queda documentado para la **emisión individual** (legajo puntual). La descarga del job usa `descargarBlob` sobre los bytes recibidos.
+- **fix(`feature-movimientos`):** el botón de eliminación de CBUs del período se deshabilita mientras hay un job en curso, y al borrar los CBUs se refrescan el historial y la orden de pago.
+
+### Tests
+
+- `acreditacion-archivo.service.spec.ts`: `crearJob` (`POST /jobs/santander` y body del período), `job`, `jobs` por período/banco, `descargar` con `responseType: 'blob'` y `ordenEstado`/`generarOrden` (`forzarParcial`).
+- `archivo-masivo.component.spec.ts`: el body del job (sin `individual`) con rechazos y mensaje al completar, enganche al job existente ante `409`, exigencia de fecha de pago, detalle del error `422` y generación de la orden con los dos archivos completos (`PV 15-9`). El servicio y `PermisosService` se reemplazan por stubs.
+
 ## [0.36.0] - 2026-11-29
 
 ### Added
