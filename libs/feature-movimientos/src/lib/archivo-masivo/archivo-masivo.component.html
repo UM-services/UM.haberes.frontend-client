@@ -9,12 +9,17 @@
       <p class="um-page-desc max-w-3xl">
         Generación del archivo masivo de acreditación de haberes
         {{ esOtrosBancos() ? '(transferencias interbancarias)' : '(Banco Santander)' }}.
-        Prepara los CBUs del período, registra las acreditaciones y genera la orden de pago.
+        Genera el archivo; la orden de pago se genera en el paso siguiente.
       </p>
     </div>
 
     <div class="flex flex-wrap items-center gap-2">
-      <button type="button" class="um-btn-secondary" [disabled]="eliminando()" (click)="eliminarPeriodo()">
+      <button
+        type="button"
+        class="um-btn-secondary"
+        [disabled]="eliminando() || generando()"
+        (click)="eliminarPeriodo()"
+      >
         {{ eliminando() ? 'Eliminando...' : 'Eliminar CBUs del período' }}
       </button>
       <button
@@ -41,6 +46,36 @@
   @if (error()) {
     <div class="um-alert um-alert-error">
       {{ error() }}
+    </div>
+  }
+
+  @if (jobActivo(); as job) {
+    <div class="um-card">
+      <div class="flex items-start justify-between gap-4">
+        <div>
+          <div class="um-eyebrow mb-1">Job {{ job.jobId }}</div>
+          <div class="text-sm text-um-text">
+            {{ estadoTexto(job.estado) }}
+            @if (job.estado === 'PENDIENTE' || job.estado === 'EN_PROCESO') {
+              · {{ etapa() }}
+            }
+          </div>
+        </div>
+        <div class="text-right text-sm tabular-nums text-um-muted">
+          {{ job.procesados }} / {{ job.totalLegajos || '—' }} legajos
+        </div>
+      </div>
+      <div class="mt-3 h-2 w-full overflow-hidden rounded bg-um-border">
+        <div class="h-2 rounded bg-um-primary transition-all" [style.width.%]="progreso()"></div>
+      </div>
+      @if (job.estado === 'ERROR') {
+        <div class="mt-3 flex flex-wrap items-center gap-3">
+          <span class="text-sm text-rose-700">{{ job.mensaje }}</span>
+          <button type="button" class="um-btn-secondary" (click)="reintentar(job)">
+            Reintentar
+          </button>
+        </div>
+      }
     </div>
   }
 
@@ -170,6 +205,125 @@
             }
           </select>
         </div>
+      </div>
+    }
+  </div>
+
+  <div class="um-card">
+    <div class="flex flex-wrap items-start justify-between gap-4">
+      <div>
+        <div class="um-eyebrow mb-1">Orden de pago del período</div>
+        <p class="max-w-3xl text-sm text-um-muted">
+          La orden se genera en un paso separado, a partir de los archivos completos de Santander y
+          Otros Bancos. Podés generarla cuando al menos uno de los dos archivos esté completo.
+        </p>
+      </div>
+      <button
+        type="button"
+        class="um-btn-primary"
+        [disabled]="ordenGenerando() || !puedeGenerarOrden()"
+        (click)="generarOrden()"
+      >
+        {{
+          ordenGenerando()
+            ? 'Generando...'
+            : ordenEstado()?.orden?.existe
+              ? 'Regenerar orden'
+              : 'Generar orden de pago'
+        }}
+      </button>
+    </div>
+
+    @if (ordenEstado(); as estado) {
+      <div class="mt-4 overflow-x-auto">
+        <table class="um-table w-full">
+          <thead>
+            <tr>
+              <th>Banco</th>
+              <th>Archivo</th>
+              <th class="text-right">Legajos</th>
+              <th class="text-right">Total</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (banco of estado.bancos; track banco.banco) {
+              <tr>
+                <td>{{ bancoTexto(banco.banco) }}</td>
+                <td>{{ estadoTexto(banco.estado) }}</td>
+                <td class="text-right tabular-nums">{{ banco.cantidad ?? '—' }}</td>
+                <td class="text-right tabular-nums">{{ importe(banco.total) }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+
+      @if (estado.orden.existe) {
+        <div class="mt-3 text-sm text-um-text">
+          Orden PV {{ estado.orden.puntoVenta ?? '—' }}-{{ estado.orden.numeroComprobante ?? '—' }}:
+          Santander {{ importe(estado.orden.totalSantander) }} · Otros Bancos
+          {{ importe(estado.orden.totalOtrosBancos) }}.
+        </div>
+      } @else {
+        <div class="mt-3 text-sm text-amber-700">Todavía no hay una orden de pago generada.</div>
+      }
+
+      @if (bancosFaltantes().length > 0) {
+        <div class="mt-2 text-[11px] text-amber-700">
+          Falta el archivo completo de
+          {{
+            bancosFaltantes().length === 1
+              ? bancoTexto(bancosFaltantes()[0].banco)
+              : 'uno o más bancos'
+          }}.
+        </div>
+      }
+    } @else {
+      <div class="mt-3 text-sm text-um-muted">Sin datos de la orden para la fecha seleccionada.</div>
+    }
+  </div>
+
+  <div class="um-card">
+    <div class="um-eyebrow mb-3">Historial del período</div>
+    @if (historial().length === 0) {
+      <p class="text-sm text-um-muted">No hay jobs para este período y banco.</p>
+    } @else {
+      <div class="overflow-x-auto">
+        <table class="um-table w-full">
+          <thead>
+            <tr>
+              <th>Fecha</th>
+              <th>Estado</th>
+              <th class="text-right">Legajos</th>
+              <th class="text-right">Total</th>
+              <th>Archivo</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (job of historial(); track job.jobId) {
+              <tr>
+                <td class="whitespace-nowrap">{{ job.created ?? job.iniciado ?? '—' }}</td>
+                <td>{{ estadoTexto(job.estado) }}</td>
+                <td class="text-right tabular-nums">{{ job.cantidad ?? '—' }}</td>
+                <td class="text-right tabular-nums">{{ importe(job.total) }}</td>
+                <td>{{ job.nombreArchivo ?? '—' }}</td>
+                <td class="text-right">
+                  @if (puedeDescargar(job)) {
+                    <button type="button" class="um-btn-secondary" (click)="descargarDeNuevo(job)">
+                      Descargar
+                    </button>
+                  }
+                  @if (puedeReintentar(job)) {
+                    <button type="button" class="um-btn-secondary" (click)="reintentar(job)">
+                      Reintentar
+                    </button>
+                  }
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
       </div>
     }
   </div>
