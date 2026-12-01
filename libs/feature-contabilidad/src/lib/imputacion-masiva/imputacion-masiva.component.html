@@ -1,0 +1,374 @@
+<div class="w-full flex flex-col gap-6 pb-4">
+  <header class="um-page-header">
+    <div>
+      <p class="um-eyebrow">Módulo contable</p>
+      <h1 class="um-page-title">Generar Imputación Masiva</h1>
+      <p class="um-page-desc max-w-3xl">
+        Asiento de sueldos del período para el sistema contable. Se propone a partir de las
+        imputaciones, se ajusta y se guarda; reemplaza el asiento anterior del mismo período.
+      </p>
+    </div>
+
+    <div class="flex flex-wrap items-end gap-2">
+      <button type="button" class="um-btn-secondary h-9 w-9 justify-center px-0 font-mono text-base"
+              title="Mes anterior" aria-label="Mes anterior" (click)="irAnterior()"
+              [disabled]="cargando()">
+        &lt;
+      </button>
+      <div>
+        <label class="um-label" for="im-mes">Mes</label>
+        <input id="im-mes" name="mes" type="number" min="1" max="12"
+               class="um-input w-20 text-center font-mono tabular-nums"
+               [ngModel]="mes()" (ngModelChange)="mes.set(+$event)" (change)="recargarPeriodo()"
+               (keydown.enter)="recargarPeriodo()" />
+      </div>
+      <div>
+        <label class="um-label" for="im-anho">Año</label>
+        <input id="im-anho" name="anho" type="number" min="2000" max="2100"
+               class="um-input w-24 text-center font-mono tabular-nums"
+               [ngModel]="anho()" (ngModelChange)="anho.set(+$event)" (change)="recargarPeriodo()"
+               (keydown.enter)="recargarPeriodo()" />
+      </div>
+      <button type="button" class="um-btn-secondary h-9 w-9 justify-center px-0 font-mono text-base"
+              title="Mes siguiente" aria-label="Mes siguiente" (click)="irSiguiente()"
+              [disabled]="cargando()">
+        &gt;
+      </button>
+    </div>
+  </header>
+
+  @if (error()) {
+    <div class="um-alert um-alert-error" role="alert">{{ error() }}</div>
+  }
+  @if (mensaje()) {
+    <div class="um-alert um-alert-success">{{ mensaje() }}</div>
+  }
+  @if (!cargando() && !acreditacion) {
+    <div class="um-alert">
+      El período {{ periodoTexto }} no tiene acreditación configurada. Complete el período en
+      <span class="font-semibold">Control de Período</span> antes de generar el asiento.
+    </div>
+  }
+
+  <section class="um-card">
+    <p class="um-eyebrow mb-3">Totales del período</p>
+    <div class="grid grid-cols-2 gap-4 md:grid-cols-4 lg:grid-cols-8">
+      <div>
+        <p class="um-label">Sueldos original</p>
+        <p class="font-mono tabular-nums text-um-ink">{{ totales.totalImputado | umImporte }}</p>
+      </div>
+      <div>
+        <p class="um-label">Sueldos ajustado</p>
+        <input type="number" step="0.01" class="um-input font-mono tabular-nums"
+               [ngModel]="sueldosAjustado()" (ngModelChange)="setSueldosAjustado($event)"
+               aria-label="Sueldos ajustado" />
+      </div>
+      <div>
+        <p class="um-label">Contribuciones</p>
+        <p class="font-mono tabular-nums text-um-ink">
+          {{ (acreditacion?.contribucionesPatronales ?? 0) | umImporte }}
+        </p>
+      </div>
+      <div>
+        <p class="um-label">Total remunerativo</p>
+        <p class="font-mono tabular-nums text-um-ink">{{ totales.totalRemunerativo | umImporte }}</p>
+      </div>
+      <div>
+        <p class="um-label">Total no remunerativo</p>
+        <p class="font-mono tabular-nums text-um-ink">{{ totales.totalNoRemunerativo | umImporte }}</p>
+      </div>
+      <div>
+        <p class="um-label">Total neto</p>
+        <p class="font-mono tabular-nums text-um-ink">{{ totales.totalNeto | umImporte }}</p>
+      </div>
+      <div>
+        <p class="um-label">Asiento</p>
+        <p class="font-mono tabular-nums text-um-ink">{{ ordenTexto }}</p>
+      </div>
+      <div>
+        <p class="um-label">Diferencias</p>
+        <p class="font-mono tabular-nums" [class.text-rose-700]="diferencias().length > 0">
+          {{ diferencias().length }}
+        </p>
+      </div>
+    </div>
+  </section>
+
+  <section class="um-card">
+    <div class="flex flex-wrap items-center justify-between gap-3">
+      <div class="flex flex-wrap items-center gap-2">
+        <button type="button" class="um-btn-primary" (click)="proponer()"
+                [disabled]="cargando() || proponiendo() || !acreditacion">
+          {{ proponiendo() ? 'Proponiendo…' : 'Proponer asiento' }}
+        </button>
+        <button type="button" class="um-btn-secondary" (click)="ajustar()"
+                [disabled]="cargando() || proponiendo() || !acreditacion">
+          Ajustar
+        </button>
+        <button type="button" class="um-btn-primary" (click)="generar()"
+                [disabled]="deshabilitado() || lineas().length === 0">
+          {{ generando() ? 'Guardando…' : 'Generar asiento' }}
+        </button>
+      </div>
+      <div class="flex flex-wrap items-center gap-2">
+        <button type="button" class="um-btn-secondary" (click)="borrarAsiento()"
+                [disabled]="cargando() || !numeroAsiento()">
+          Borrar asiento
+        </button>
+        <button type="button" class="um-btn-secondary" (click)="borrarImputaciones()"
+                [disabled]="cargando()">
+          Borrar imputaciones del período
+        </button>
+        <button type="button" class="um-btn-secondary" (click)="generarIndividuales()"
+                [disabled]="cargando() || jobActivo">
+          Generar individuales
+        </button>
+      </div>
+    </div>
+
+    <div class="mt-3 flex flex-wrap items-center gap-3 text-sm">
+      <span class="text-um-muted">Debe</span>
+      <span class="font-mono tabular-nums text-um-ink">{{ totalDebe() | umImporte }}</span>
+      <span class="text-um-muted">Haber</span>
+      <span class="font-mono tabular-nums text-um-ink">{{ totalHaber() | umImporte }}</span>
+      @if (cuadra()) {
+        <span class="rounded border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-xs font-semibold text-emerald-700">
+          Cuadrado
+        </span>
+      } @else {
+        <span class="rounded border border-rose-200 bg-rose-50 px-2 py-0.5 text-xs font-semibold text-rose-700">
+          Descuadrado: {{ diferencia() | umImporte }}
+        </span>
+      }
+    </div>
+  </section>
+
+  <section class="um-card">
+    <p class="um-eyebrow mb-3">
+      {{ indiceEnEdicion() === null ? 'Agregar línea' : 'Editar línea' }}
+    </p>
+    <div class="grid grid-cols-1 gap-3 md:grid-cols-12 md:items-end">
+      <div class="md:col-span-4">
+        <ui-autocomplete label="Cuenta" placeholder="Número o nombre de la cuenta"
+                         [opciones]="cuentasOpciones()" [cargando]="buscandoCuentas()"
+                         [texto]="textoCuentaLinea()"
+                         [formatear]="formatearCuenta"
+                         (buscar)="onBuscarCuenta($event)"
+                         (seleccionada)="onCuentaSeleccionada($event)" />
+        @if (linea().nombreCuenta) {
+          <p class="mt-1 truncate text-xs text-um-muted">{{ linea().nombreCuenta }}</p>
+        }
+      </div>
+      <div class="md:col-span-2">
+        <span class="um-label">Tipo</span>
+        <div class="flex items-center gap-3 pt-1.5">
+          <label class="flex items-center gap-1 text-sm">
+            <input type="radio" name="im-debita" [checked]="linea().debita === 1"
+                   (change)="setDebita(1)" /> Debe
+          </label>
+          <label class="flex items-center gap-1 text-sm">
+            <input type="radio" name="im-debita" [checked]="linea().debita === 0"
+                   (change)="setDebita(0)" /> Haber
+          </label>
+        </div>
+      </div>
+      <div class="md:col-span-2">
+        <label class="um-label" for="im-importe">Importe</label>
+        <input id="im-importe" type="number" step="0.01" class="um-input text-right font-mono tabular-nums"
+               [ngModel]="linea().importe" (ngModelChange)="setImporte($event)" />
+      </div>
+      <div class="md:col-span-2">
+        <label class="um-label" for="im-concepto">Concepto</label>
+        <input id="im-concepto" type="text" class="um-input"
+               [ngModel]="linea().concepto" (ngModelChange)="setConcepto($event)" />
+      </div>
+      <div class="md:col-span-2 flex items-center gap-2">
+        <button type="button" class="um-btn-primary" (click)="guardarLinea()">
+          {{ indiceEnEdicion() === null ? 'Agregar' : 'Guardar' }}
+        </button>
+        <button type="button" class="um-btn-secondary" (click)="limpiarFormLinea()">Limpiar</button>
+      </div>
+    </div>
+  </section>
+
+  @if (advertencias().length > 0) {
+    <section class="um-card">
+      <p class="um-eyebrow mb-2">Advertencias de la propuesta</p>
+      <ul class="list-disc space-y-1 pl-5 text-sm">
+        @for (advertencia of advertencias(); track advertencia.codigo + (advertencia.numeroCuenta ?? '')) {
+          <li [class.text-rose-700]="advertencia.codigo === 'CUENTA_INEXISTENTE'">
+            <span class="font-mono text-xs text-um-muted">{{ advertencia.codigo }}</span>
+            — {{ advertencia.mensaje }}
+          </li>
+        }
+      </ul>
+    </section>
+  }
+
+  <section class="um-card overflow-x-auto">
+    <p class="um-eyebrow mb-3">Movimientos del asiento</p>
+    @if (lineas().length === 0) {
+      <p class="text-sm text-um-muted">
+        Sin líneas. Use «Proponer asiento» o agregue una línea manualmente.
+      </p>
+    } @else {
+      <table class="um-table w-full">
+        <thead>
+          <tr>
+            <th class="text-left">Cuenta</th>
+            <th class="text-left">Nombre</th>
+            <th class="text-left">Concepto</th>
+            <th class="text-right">Debe</th>
+            <th class="text-right">Haber</th>
+            <th class="text-right">Acciones</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (linea of lineas(); track $index; let i = $index) {
+            <tr [class.bg-um-selected]="indiceEnEdicion() === i">
+              <td class="font-mono tabular-nums">{{ linea.numeroCuenta }}</td>
+              <td class="max-w-[16rem] truncate" [title]="linea.nombreCuenta ?? ''">
+                {{ linea.nombreCuenta || '—' }}
+              </td>
+              <td class="max-w-[16rem] truncate" [title]="linea.concepto ?? ''">
+                {{ linea.concepto || '—' }}
+              </td>
+              <td class="text-right font-mono tabular-nums">
+                {{ linea.debita === 1 ? (linea.importe | umImporte) : '' }}
+              </td>
+              <td class="text-right font-mono tabular-nums">
+                {{ linea.debita === 0 ? (linea.importe | umImporte) : '' }}
+              </td>
+              <td class="text-right">
+                <div class="flex justify-end gap-2">
+                  <button type="button" class="um-btn-secondary !h-7 !px-2 text-xs"
+                          (click)="editarLinea(i)">Editar</button>
+                  <button type="button" class="um-btn-secondary !h-7 !px-2 text-xs"
+                          (click)="eliminarLinea(i)">Eliminar</button>
+                </div>
+              </td>
+            </tr>
+          }
+        </tbody>
+        <tfoot>
+          <tr>
+            <td colspan="3" class="text-right font-semibold">Totales</td>
+            <td class="text-right font-mono font-semibold tabular-nums">{{ totalDebe() | umImporte }}</td>
+            <td class="text-right font-mono font-semibold tabular-nums">{{ totalHaber() | umImporte }}</td>
+            <td></td>
+          </tr>
+        </tfoot>
+      </table>
+    }
+  </section>
+
+  <section class="um-card overflow-x-auto">
+    <p class="um-eyebrow mb-3">Diferencias de imputación</p>
+    @if (diferencias().length === 0) {
+      <p class="text-sm text-um-muted">El período no tiene diferencias registradas.</p>
+    } @else {
+      <table class="um-table w-full">
+        <thead>
+          <tr>
+            <th class="text-left">Legajo</th>
+            <th class="text-right">Diferencia</th>
+            <th class="text-right">Acumulado</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (diferencia of diferencias(); track diferencia.legajoId) {
+            <tr>
+              <td class="font-mono tabular-nums">{{ diferencia.legajoId }}</td>
+              <td class="text-right font-mono tabular-nums">{{ diferencia.diferencia | umImporte }}</td>
+              <td class="text-right font-mono tabular-nums">{{ diferencia.acumulado | umImporte }}</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    }
+  </section>
+
+  @if (job(); as j) {
+    <section class="um-card">
+      <div class="mb-3 flex flex-wrap items-center justify-between gap-2">
+        <p class="um-eyebrow">Generación individual del período</p>
+        <span class="um-badge">{{ estadoJob(j) }}</span>
+      </div>
+      <div class="flex items-center gap-3">
+        <div class="h-2 flex-1 overflow-hidden rounded bg-um-surface">
+          <div class="h-full bg-um-primary transition-all" [style.width.%]="j.progreso"></div>
+        </div>
+        <span class="font-mono text-xs tabular-nums text-um-muted">
+          {{ j.procesados }} / {{ j.totalLegajos }} ({{ j.progreso }}%)
+        </span>
+      </div>
+      @if (j.etapa) {
+        <p class="mt-2 text-xs text-um-muted">Etapa: {{ j.etapa }}</p>
+      }
+      @if (j.mensaje) {
+        <p class="mt-2 text-sm text-rose-700">{{ j.mensaje }}</p>
+      }
+      @if (j.errores.length > 0) {
+        <div class="mt-3 max-h-40 overflow-y-auto">
+          <table class="um-table w-full">
+            <thead>
+              <tr><th class="text-left">Legajo</th><th class="text-left">Error</th></tr>
+            </thead>
+            <tbody>
+              @for (errorLegajo of j.errores; track errorLegajo.legajoId) {
+                <tr>
+                  <td class="font-mono tabular-nums">{{ errorLegajo.legajoId }}</td>
+                  <td>{{ errorLegajo.mensaje }}</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+      <div class="mt-3 flex gap-2">
+        @if (j.estado === 'ERROR') {
+          <button type="button" class="um-btn-secondary" (click)="reintentarJob()">Reintentar</button>
+        }
+        @if (j.estado === 'PENDIENTE') {
+          <button type="button" class="um-btn-secondary" (click)="cancelarJob()">Cancelar</button>
+        }
+      </div>
+    </section>
+  }
+
+  <section class="um-card">
+    <p class="um-eyebrow mb-3">Planillas y controles</p>
+    <div class="grid grid-cols-1 gap-4 md:grid-cols-12 md:items-end">
+      <div class="md:col-span-2">
+        <label class="um-label" for="im-desde-mes">Desde mes</label>
+        <input id="im-desde-mes" type="number" min="1" max="12" class="um-input w-20 text-center font-mono"
+               [ngModel]="desdeMes()" (ngModelChange)="desdeMes.set(+$event)" />
+      </div>
+      <div class="md:col-span-2">
+        <label class="um-label" for="im-desde-anho">Desde año</label>
+        <input id="im-desde-anho" type="number" min="2000" max="2100" class="um-input w-24 text-center font-mono"
+               [ngModel]="desdeAnho()" (ngModelChange)="desdeAnho.set(+$event)" />
+      </div>
+      <div class="md:col-span-2">
+        <label class="um-label" for="im-hasta-mes">Hasta mes</label>
+        <input id="im-hasta-mes" type="number" min="1" max="12" class="um-input w-20 text-center font-mono"
+               [ngModel]="hastaMes()" (ngModelChange)="hastaMes.set(+$event)" />
+      </div>
+      <div class="md:col-span-2">
+        <label class="um-label" for="im-hasta-anho">Hasta año</label>
+        <input id="im-hasta-anho" type="number" min="2000" max="2100" class="um-input w-24 text-center font-mono"
+               [ngModel]="hastaAnho()" (ngModelChange)="hastaAnho.set(+$event)" />
+      </div>
+      <div class="md:col-span-2">
+        <button type="button" class="um-btn-secondary w-full" (click)="descargarPlanilla()">
+          Planilla asientos
+        </button>
+      </div>
+      <div class="md:col-span-2">
+        <button type="button" class="um-btn-secondary w-full" (click)="descargarCruce()">
+          Cruce imputaciones
+        </button>
+      </div>
+    </div>
+  </section>
+</div>
