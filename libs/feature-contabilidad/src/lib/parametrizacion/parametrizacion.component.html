@@ -1,0 +1,173 @@
+<div class="w-full flex flex-col gap-6 pb-4">
+  <header class="um-page-header">
+    <div>
+      <p class="um-eyebrow">Módulo contable</p>
+      <h1 class="um-page-title">{{ configuracion.titulo }}</h1>
+      <p class="um-page-desc max-w-3xl">{{ configuracion.descripcion }}</p>
+    </div>
+    <div class="flex flex-wrap items-end gap-2">
+      <div>
+        <label class="um-label" for="par-dependencia">Dependencia</label>
+        <select id="par-dependencia" class="um-input w-64"
+                [ngModel]="dependenciaFiltro()" (ngModelChange)="setFiltro($event)">
+          <option [ngValue]="null">Todas</option>
+          @for (dependencia of dependencias(); track dependencia.dependenciaId) {
+            <option [ngValue]="dependencia.dependenciaId">
+              {{ dependencia.acronimo || dependencia.nombre || dependencia.dependenciaId }}
+            </option>
+          }
+        </select>
+      </div>
+      <button type="button" class="um-btn-secondary" (click)="cargarFilas()" [disabled]="cargando()">
+        Actualizar
+      </button>
+    </div>
+  </header>
+
+  @if (error()) {
+    <div class="um-alert um-alert-error" role="alert">{{ error() }}</div>
+  }
+  @if (mensaje()) {
+    <div class="um-alert um-alert-success">{{ mensaje() }}</div>
+  }
+  @if (!puedeEditar()) {
+    <div class="um-alert">
+      Su usuario tiene acceso de consulta. Para modificar las cuentas necesita el permiso
+      <span class="font-mono text-xs">{{ configuracion.clavePermiso }}.editar</span>.
+    </div>
+  }
+  @if (pendientes() > 0) {
+    <div class="um-alert">
+      Hay {{ pendientes() }} imputación(es) con la cuenta igual al identificador de la fila: son las
+      que genera automáticamente la imputación individual cuando falta la configuración y quedan
+      <span class="font-semibold">pendientes de configurar</span>.
+    </div>
+  }
+
+  <section class="um-card">
+    <div class="mb-3 flex items-center justify-between">
+      <p class="um-eyebrow">
+        {{ form().filaId === null ? 'Nueva imputación' : 'Editar imputación' }}
+      </p>
+      <button type="button" class="um-btn-secondary" (click)="nueva()">Nueva</button>
+    </div>
+
+    <div class="grid grid-cols-1 gap-4 md:grid-cols-12 md:items-end">
+      <div class="md:col-span-4">
+        <label class="um-label" for="par-form-dependencia">Dependencia</label>
+        <select id="par-form-dependencia" class="um-input w-full"
+                [ngModel]="form().dependenciaId" (ngModelChange)="setDependencia($event)"
+                [disabled]="form().filaId !== null">
+          <option [ngValue]="null">Seleccione…</option>
+          @for (dependencia of dependencias(); track dependencia.dependenciaId) {
+            <option [ngValue]="dependencia.dependenciaId">
+              {{ dependencia.acronimo || dependencia.nombre || dependencia.dependenciaId }}
+            </option>
+          }
+        </select>
+      </div>
+      <div class="md:col-span-4">
+        <label class="um-label" for="par-form-dimension">{{ configuracion.dimensionEtiqueta }}</label>
+        <select id="par-form-dimension" class="um-input w-full"
+                [ngModel]="form().dimensionId" (ngModelChange)="setDimension($event)"
+                [disabled]="form().filaId !== null">
+          <option [ngValue]="null">Seleccione…</option>
+          @for (dimension of dimensionesLista(); track dimension.id) {
+            <option [ngValue]="dimension.id">{{ dimension.nombre }}</option>
+          }
+        </select>
+      </div>
+      @if (form().dependenciaId !== null) {
+        <div class="md:col-span-4 text-sm text-um-muted">
+          <p>Facultad: {{ facultadTexto(dependenciaFacultad()) }}</p>
+          <p>Sede: {{ geograficaTexto(dependenciaGeografica()) }}</p>
+        </div>
+      }
+    </div>
+
+    <div class="mt-4 grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-4">
+      @for (cuenta of configuracion.cuentas; track cuenta.campo) {
+        <div>
+          <ui-autocomplete [label]="cuenta.etiqueta" placeholder="Número de cuenta"
+                           [opciones]="opcionesCuenta()[cuenta.campo] ?? []"
+                           [cargando]="buscandoCuenta()[cuenta.campo] ?? false"
+                           [texto]="textoCuenta(cuenta.campo)"
+                           [formatear]="formatearCuenta"
+                           (buscar)="buscarCuenta(cuenta.campo, $event)"
+                           (seleccionada)="seleccionarCuenta(cuenta.campo, $event)" />
+          <input type="text" class="um-input mt-1 font-mono tabular-nums"
+                 [ngModel]="form().cuentas[cuenta.campo]"
+                 (ngModelChange)="setCuenta(cuenta.campo, $event)"
+                 [disabled]="!puedeEditar()" aria-label="Cuenta seleccionada" />
+        </div>
+      }
+    </div>
+
+    <div class="mt-4 flex justify-end">
+      <button type="button" class="um-btn-primary" (click)="guardar()"
+              [disabled]="guardando() || !puedeEditar()">
+        {{ guardando() ? 'Guardando…' : 'Guardar imputación' }}
+      </button>
+    </div>
+  </section>
+
+  <section class="um-card overflow-x-auto">
+    <div class="mb-3 flex items-center justify-between">
+      <p class="um-eyebrow">Imputaciones configuradas</p>
+      <span class="text-xs text-um-muted">{{ filasFiltradas().length }} fila(s)</span>
+    </div>
+    @if (cargando()) {
+      <p class="text-sm text-um-muted">Cargando…</p>
+    } @else if (filasFiltradas().length === 0) {
+      <p class="text-sm text-um-muted">Sin imputaciones para el filtro seleccionado.</p>
+    } @else {
+      <table class="um-table w-full">
+        <thead>
+          <tr>
+            <th class="text-left">Dependencia</th>
+            <th class="text-left">Facultad</th>
+            <th class="text-left">Sede</th>
+            <th class="text-left">{{ configuracion.dimensionEtiqueta }}</th>
+            @for (cuenta of configuracion.cuentas; track cuenta.campo) {
+              <th class="text-right">{{ cuenta.etiqueta }}</th>
+            }
+            <th class="text-right">Estado</th>
+            <th class="text-right"></th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (fila of filasFiltradas(); track fila.id) {
+            <tr>
+              <td>{{ dependenciaTexto(fila) }}</td>
+              <td>{{ facultadTexto(fila.facultadId) }}</td>
+              <td>{{ geograficaTexto(fila.geograficaId) }}</td>
+              <td class="max-w-[16rem] truncate">{{ dimensionTexto(fila.dimensionId) }}</td>
+              @for (cuenta of configuracion.cuentas; track cuenta.campo) {
+                <td class="text-right font-mono tabular-nums">
+                  {{ cuentaTexto(fila.cuentas[cuenta.campo]) }}
+                </td>
+              }
+              <td class="text-right">
+                @if (fila.pendiente) {
+                  <span class="rounded border border-amber-200 bg-amber-50 px-2 py-0.5 text-xs font-semibold text-amber-700">
+                    Pendiente
+                  </span>
+                } @else {
+                  <span class="rounded border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-xs font-semibold text-emerald-700">
+                    Configurada
+                  </span>
+                }
+              </td>
+              <td class="text-right">
+                <button type="button" class="um-btn-secondary !h-7 !px-2 text-xs"
+                        (click)="editar(fila)" [disabled]="!puedeEditar()">
+                  Editar
+                </button>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    }
+  </section>
+</div>

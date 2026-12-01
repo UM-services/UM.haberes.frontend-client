@@ -207,6 +207,37 @@ const formulario931Route: Route = {
   data: DATOS_MODULO
 };
 
+const imputacionMasivaRoute: Route = {
+  path: 'contabilidad/imputacion-masiva',
+  loadComponent: () => import('@haberes/feature-contabilidad').then(m => m.ImputacionMasivaComponent),
+  canActivate: [authGuard, moduloGuard, permisoRutaGuard],
+  data: DATOS_MODULO
+};
+
+const imputacionesCargosRoute: Route = {
+  path: 'contabilidad/imputaciones-cargos',
+  loadComponent: () =>
+    import('@haberes/feature-contabilidad').then(m => m.ParametrizacionContableComponent),
+  canActivate: [authGuard, moduloGuard, permisoRutaGuard],
+  data: { ...DATOS_MODULO, tipo: 'cargos' }
+};
+
+const imputacionesCargosClaseRoute: Route = {
+  path: 'contabilidad/imputaciones-cargos-clase',
+  loadComponent: () =>
+    import('@haberes/feature-contabilidad').then(m => m.ParametrizacionContableComponent),
+  canActivate: [authGuard, moduloGuard, permisoRutaGuard],
+  data: { ...DATOS_MODULO, tipo: 'clases' }
+};
+
+const imputacionesCodigosRoute: Route = {
+  path: 'contabilidad/imputaciones-codigos',
+  loadComponent: () =>
+    import('@haberes/feature-contabilidad').then(m => m.ParametrizacionContableComponent),
+  canActivate: [authGuard, moduloGuard, permisoRutaGuard],
+  data: { ...DATOS_MODULO, tipo: 'codigos' }
+};
+
 const designacionesGeneralRoute: Route = {
   path: 'designaciones/general',
   loadComponent: () => import('@haberes/feature-designaciones').then(m => m.DesignacionesComponent),
@@ -368,6 +399,10 @@ export const appRoutes: Routes = [
   bonosDependenciaRoute,
   imputacionIndividualRoute,
   formulario931Route,
+  imputacionMasivaRoute,
+  imputacionesCargosRoute,
+  imputacionesCargosClaseRoute,
+  imputacionesCodigosRoute,
   designacionesGeneralRoute,
   actualizarCargosClaseRoute,
   anotadorRoute,

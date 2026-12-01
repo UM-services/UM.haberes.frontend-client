@@ -4,3 +4,7 @@ export * from './lib/imputacion-individual/imputacion-individual.component';
 export * from './lib/formulario-931/formulario-931.models';
 export * from './lib/formulario-931/formulario-931.service';
 export * from './lib/formulario-931/formulario-931.component';
+export * from './lib/imputacion-masiva/imputacion-masiva.service';
+export * from './lib/imputacion-masiva/imputacion-masiva.component';
+export * from './lib/parametrizacion/parametrizacion.service';
+export * from './lib/parametrizacion/parametrizacion.component';
