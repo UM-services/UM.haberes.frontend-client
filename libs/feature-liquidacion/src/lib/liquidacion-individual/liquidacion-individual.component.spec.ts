@@ -20,10 +20,17 @@ describe('LiquidacionIndividualComponent', () => {
     nombre: 'ANA'
   };
 
+  // La pantalla arranca en el período en curso; los endpoints deben pedir ese par.
+  const hoy = new Date();
+  const anhoPeriodo = hoy.getFullYear();
+  const mesPeriodo = hoy.getMonth() + 1;
+  const fichaUrl = (legajoId = 1001): string =>
+    `/api/haberes/core/liquidacion-individual/${legajoId}/${anhoPeriodo}/${mesPeriodo}`;
+
   const fichaBase = (): FichaLiquidacionIndividual => ({
     legajoId: 1001,
-    anho: 2026,
-    mes: 11,
+    anho: anhoPeriodo,
+    mes: mesPeriodo,
     persona: {
       legajoId: 1001,
       documento: 30111222,
@@ -34,7 +41,7 @@ describe('LiquidacionIndividualComponent', () => {
       dependenciaId: 7,
       salida: 'B'
     },
-    control: { controlId: 88, anho: 2026, mes: 11, modoLiquidacionId: 1 },
+    control: { controlId: 88, anho: anhoPeriodo, mes: mesPeriodo, modoLiquidacionId: 1 },
     liquidacion: null,
     antiguedad: { mesesDocentes: 192, mesesAdministrativos: 0, mesesEtec: 6, indiceDocente: 1.85, indiceAdministrativo: 1 },
     cargosDocentes: [],
@@ -98,7 +105,7 @@ describe('LiquidacionIndividualComponent', () => {
   it('al seleccionar un legajo carga la ficha del período', () => {
     component.seleccionarPersona(persona);
 
-    const req = httpMock.expectOne('/api/haberes/core/liquidacion-individual/1001/2026/11');
+    const req = httpMock.expectOne(fichaUrl());
     expect(req.request.method).toBe('GET');
     req.flush(fichaBase());
 
@@ -114,7 +121,7 @@ describe('LiquidacionIndividualComponent', () => {
     const nuevo = fixture.componentInstance;
 
     httpMock.expectOne('/api/haberes/core/persona/1001').flush(persona);
-    httpMock.expectOne('/api/haberes/core/liquidacion-individual/1001/2026/11').flush(fichaBase());
+    httpMock.expectOne(fichaUrl()).flush(fichaBase());
 
     expect(nuevo.persona()?.legajoId).toBe(1001);
     expect(leerLegajoActivo()?.legajoId).toBe(1001);
@@ -123,7 +130,7 @@ describe('LiquidacionIndividualComponent', () => {
 
   it('un null del buscador no borra el legajo activo', () => {
     component.seleccionarPersona(persona);
-    httpMock.expectOne('/api/haberes/core/liquidacion-individual/1001/2026/11').flush(fichaBase());
+    httpMock.expectOne(fichaUrl()).flush(fichaBase());
 
     component.onPersonaSeleccionada(null);
 
@@ -149,7 +156,7 @@ describe('LiquidacionIndividualComponent', () => {
 
   it('muestra las tres antigüedades etiquetadas', () => {
     component.seleccionarPersona(persona);
-    httpMock.expectOne('/api/haberes/core/liquidacion-individual/1001/2026/11').flush(fichaBase());
+    httpMock.expectOne(fichaUrl()).flush(fichaBase());
 
     const texto = component.antiguedadTexto();
     expect(texto).toContain('Docente 16 años 0 meses');
@@ -159,7 +166,7 @@ describe('LiquidacionIndividualComponent', () => {
 
   it('agrega una novedad S/N por el endpoint del slice', () => {
     component.seleccionarPersona(persona);
-    httpMock.expectOne('/api/haberes/core/liquidacion-individual/1001/2026/11').flush(fichaBase());
+    httpMock.expectOne(fichaUrl()).flush(fichaBase());
 
     component.codigoSeleccionado.set({
       codigoId: 16,
@@ -173,7 +180,7 @@ describe('LiquidacionIndividualComponent', () => {
 
     component.agregarNovedad();
 
-    const req = httpMock.expectOne('/api/haberes/core/liquidacion-individual/1001/2026/11/novedad');
+    const req = httpMock.expectOne(`${fichaUrl()}/novedad`);
     expect(req.request.method).toBe('POST');
     expect(req.request.body).toEqual({
       codigoId: 16,
@@ -185,39 +192,39 @@ describe('LiquidacionIndividualComponent', () => {
     req.flush({ resultado: 'GUARDADA', mensaje: 'Novedad guardada.', novedad: null });
 
     // El alta recarga la ficha.
-    httpMock.expectOne('/api/haberes/core/liquidacion-individual/1001/2026/11').flush(fichaBase());
+    httpMock.expectOne(fichaUrl()).flush(fichaBase());
     expect(component.exito()).toBe('Novedad guardada.');
   });
 
   it('muestra el mensaje del backend cuando la liquidación está bloqueada', () => {
     component.seleccionarPersona(persona);
-    httpMock.expectOne('/api/haberes/core/liquidacion-individual/1001/2026/11').flush(fichaBase());
+    httpMock.expectOne(fichaUrl()).flush(fichaBase());
 
     component.liquidar();
 
-    const req = httpMock.expectOne('/api/haberes/core/liquidacion-individual/1001/2026/11/liquidar');
+    const req = httpMock.expectOne(`${fichaUrl()}/liquidar`);
     req.flush({ resultado: 'BLOQUEADA', mensaje: 'La liquidación está bloqueada.' });
 
-    httpMock.expectOne('/api/haberes/core/liquidacion-individual/1001/2026/11').flush(fichaBase());
+    httpMock.expectOne(fichaUrl()).flush(fichaBase());
     expect(component.error()).toBe('La liquidación está bloqueada.');
   });
 
   it('muestra el mensaje de éxito cuando liquida', () => {
     component.seleccionarPersona(persona);
-    httpMock.expectOne('/api/haberes/core/liquidacion-individual/1001/2026/11').flush(fichaBase());
+    httpMock.expectOne(fichaUrl()).flush(fichaBase());
 
     component.liquidar();
 
-    const req = httpMock.expectOne('/api/haberes/core/liquidacion-individual/1001/2026/11/liquidar');
+    const req = httpMock.expectOne(`${fichaUrl()}/liquidar`);
     req.flush({ resultado: 'LIQUIDADO', mensaje: 'Liquidación generada correctamente.' });
 
-    httpMock.expectOne('/api/haberes/core/liquidacion-individual/1001/2026/11').flush(fichaBase());
+    httpMock.expectOne(fichaUrl()).flush(fichaBase());
     expect(component.exito()).toBe('Liquidación generada correctamente.');
   });
 
   it('separa los conceptos por grupo y no muestra los totales como concepto', () => {
     component.seleccionarPersona(persona);
-    httpMock.expectOne('/api/haberes/core/liquidacion-individual/1001/2026/11').flush(fichaConItems());
+    httpMock.expectOne(fichaUrl()).flush(fichaConItems());
     httpMock.expectOne('/api/haberes/core/codigogrupo/').flush([
       { codigoId: 1, remunerativo: 1, noRemunerativo: 0, deduccion: 0, total: 0 },
       { codigoId: 985, remunerativo: 1, noRemunerativo: 0, deduccion: 0, total: 0 },
@@ -235,7 +242,7 @@ describe('LiquidacionIndividualComponent', () => {
 
   it('sin catálogo de grupos deja la tabla plana', () => {
     component.seleccionarPersona(persona);
-    httpMock.expectOne('/api/haberes/core/liquidacion-individual/1001/2026/11').flush(fichaConItems());
+    httpMock.expectOne(fichaUrl()).flush(fichaConItems());
     httpMock.expectOne('/api/haberes/core/codigogrupo/')
       .flush('error', { status: 500, statusText: 'Server Error' });
 
@@ -244,12 +251,12 @@ describe('LiquidacionIndividualComponent', () => {
 
   it('refresca el catálogo de grupos al recargar la ficha', () => {
     component.seleccionarPersona(persona);
-    httpMock.expectOne('/api/haberes/core/liquidacion-individual/1001/2026/11').flush(fichaConItems());
+    httpMock.expectOne(fichaUrl()).flush(fichaConItems());
     httpMock.expectOne('/api/haberes/core/codigogrupo/').flush([]);
 
     component.cargarFicha();
 
-    httpMock.expectOne('/api/haberes/core/liquidacion-individual/1001/2026/11').flush(fichaConItems());
+    httpMock.expectOne(fichaUrl()).flush(fichaConItems());
     httpMock.expectOne('/api/haberes/core/codigogrupo/').flush([]);
   });
 });
