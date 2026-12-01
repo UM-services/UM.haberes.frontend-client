@@ -2,7 +2,7 @@
 
 ## Workspace
 
-- This is an Nx 23.3.0 monorepo using Angular 22, TypeScript 6.0, Vitest 4, and npm 11.6.2; use Node.js 20+.
+- This is an Nx 23.3.0 monorepo using Angular 22, TypeScript 6.0, Vitest 4, and npm 11.6.2; use Node.js 24.15+ (the minimum supported by Angular CLI 22).
 - Install from the lockfile with `npm ci`; do not use another package manager.
 - Applications live under `apps/`: `novedades` (port 4208), `liquidacion` (port 4209), `administrador` (port 4211, restricted to users without an assigned faculty **and** with the `administrador` flag enabled) and `simulador-novedades` (port 4212, the Novedades screens with a faculty selector, for the same administrators). Apps are thin shells: root component with `<ui-shell>`, `app.config.ts`, and `app.routes.ts` only; feature views never live inside `apps/<app>/src/app/`.
 - Shared libraries live under `libs/`: `shared-api`, `ui-auth`, `ui-layout`, `novedades-menu`, `feature-designaciones`, `feature-anotador`, `feature-cargos`, `feature-bonos`, `feature-liquidacion`, `feature-etec-asignaciones`, `feature-consultas`, `feature-contabilidad`, `feature-movimientos`, and the `administrador` feature set (`feature-personas`, `feature-categorias`, `feature-codigos`, `feature-clases`, `feature-cargos-clase`, `feature-adicionales`, `feature-sedes`, `feature-control-periodo`, `feature-limite-novedades`, `feature-usuarios`). Each feature library owns its screens and services and is consumed by the app whose scope tag it carries.
