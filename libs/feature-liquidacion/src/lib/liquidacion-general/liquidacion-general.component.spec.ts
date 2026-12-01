@@ -13,9 +13,15 @@ describe('LiquidacionGeneralComponent', () => {
   let component: LiquidacionGeneralComponent;
   let httpMock: HttpTestingController;
 
+  // La pantalla arranca en el período en curso; los endpoints deben pedir ese par.
+  const hoy = new Date();
+  const anhoPeriodo = hoy.getFullYear();
+  const mesPeriodo = hoy.getMonth() + 1;
+  const padronUrl = (): string => `/api/haberes/core/liquidacion-general/${anhoPeriodo}/${mesPeriodo}`;
+
   const padronBase = (): PadronLiquidacionGeneral => ({
-    anho: 2026,
-    mes: 11,
+    anho: anhoPeriodo,
+    mes: mesPeriodo,
     acciones: { hayControl: true, puedeGenerarCargos: true, puedeLiquidar: true, puedeEliminar: true },
     resumen: {
       total: 3, docentes: 2, noDocentes: 1, conNovedades: 1, liquidados: 1,
@@ -54,7 +60,7 @@ describe('LiquidacionGeneralComponent', () => {
     });
     component = TestBed.createComponent(LiquidacionGeneralComponent).componentInstance;
     httpMock = TestBed.inject(HttpTestingController);
-    httpMock.expectOne('/api/haberes/core/liquidacion-general/2026/11').flush(padronBase());
+    httpMock.expectOne(padronUrl()).flush(padronBase());
   });
 
   afterEach(() => httpMock.verify());
@@ -81,7 +87,7 @@ describe('LiquidacionGeneralComponent', () => {
   it('informa cuando el proceso no se puede iniciar por falta de control', () => {
     component.generarCargos();
 
-    const req = httpMock.expectOne('/api/haberes/core/liquidacion-general/2026/11/cargos');
+    const req = httpMock.expectOne(`${padronUrl()}/cargos`);
     expect(req.request.method).toBe('POST');
     req.flush({ iniciado: false, proceso: null, motivo: 'SIN_CONTROL', mensaje: 'Faltan datos de control.' });
 
