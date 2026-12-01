@@ -6,7 +6,7 @@
 ![Tailwind CSS](https://img.shields.io/badge/Tailwind%20CSS-4-06B6D4?logo=tailwindcss&logoColor=white)
 ![Vitest](https://img.shields.io/badge/Vitest-4.1.11-6E9F18?logo=vitest&logoColor=white)
 ![Playwright](https://img.shields.io/badge/Playwright-1.64.0-2EAD33?logo=playwright&logoColor=white)
-![Node.js](https://img.shields.io/badge/Node.js-20%2B-5FA04E?logo=nodedotjs&logoColor=white)
+![Node.js](https://img.shields.io/badge/Node.js-24.15%2B-5FA04E?logo=nodedotjs&logoColor=white)
 ![npm](https://img.shields.io/badge/npm-11.6.2-CB3837?logo=npm&logoColor=white)
 ![Docker](https://img.shields.io/badge/Docker-multietapa-2496ED?logo=docker&logoColor=white)
 ![Nginx](https://img.shields.io/badge/Nginx-SSL-009639?logo=nginx&logoColor=white)
@@ -236,6 +236,7 @@ multietapa `docker/app.Dockerfile`, matriz desde el input `apps`) y `deploy`
 
 ## Tecnologías
 
+- Node.js 24.15+ (mínimo requerido por Angular CLI 22)
 - Angular 22.1.8 (standalone components)
 - Nx 23.3.0
 - Tailwind CSS 4
