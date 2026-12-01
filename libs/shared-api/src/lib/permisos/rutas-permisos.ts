@@ -81,9 +81,18 @@ const REGLAS: ReglaPermiso[] = [
   { prefijo: '/contabilidad/imputacion-individual', claves: ['contabilidad.imputacion_individual.generar'] },
   { prefijo: '/contabilidad/imputacion-masiva', claves: ['contabilidad.imputacion_masiva.generar'] },
   { prefijo: '/contabilidad/formulario-931', claves: ['contabilidad.formulario_931.ver'] },
-  { prefijo: '/contabilidad/imputaciones-cargos-clase', claves: ['contabilidad.imputaciones_cargos_clase.ver'] },
-  { prefijo: '/contabilidad/imputaciones-cargos', claves: ['contabilidad.imputaciones_cargos.ver'] },
-  { prefijo: '/contabilidad/imputaciones-codigos', claves: ['contabilidad.imputaciones_codigos.ver'] },
+  {
+    prefijo: '/contabilidad/imputaciones-cargos-clase',
+    claves: ['contabilidad.imputaciones_cargos_clase.ver', 'contabilidad.imputaciones_cargos_clase.editar'],
+  },
+  {
+    prefijo: '/contabilidad/imputaciones-cargos',
+    claves: ['contabilidad.imputaciones_cargos.ver', 'contabilidad.imputaciones_cargos.editar'],
+  },
+  {
+    prefijo: '/contabilidad/imputaciones-codigos',
+    claves: ['contabilidad.imputaciones_codigos.ver', 'contabilidad.imputaciones_codigos.editar'],
+  },
 
   // --- Administrador ---
   { prefijo: '/personas', claves: ['administrador.personas.editar'] },
