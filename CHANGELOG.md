@@ -1,5 +1,21 @@
 # Changelog
 
+## [0.38.1] - 2026-12-01
+
+### Changed
+
+- **chore(`workspace`):** el entorno de desarrollo y CI pasa a **Node.js 24.15+** (mínimo soportado por Angular CLI 22), alineado con la imagen Docker que ya compilaba con `NODE_VERSION=24`. `package.json` declara `engines.node: ">=24.15.0"` y el lockfile refleja el mismo requisito; `ci.yml`, `deploy-pipeline.yml` y `generate-docs.yml` usan `actions/setup-node@v5` con `node-version: '24'`. `AGENTS.md` documenta la nueva versión mínima. El lockfile también registra las dependencias opcionales empaquetadas de `@tailwindcss/oxide-wasm32-wasi` que npm 11 incorpora al refrescar el árbol, sin cambiar versiones ya resueltas.
+- **docs:** el badge de Node.js del `README.md` pasa a `24.15+`.
+
+### Fixed
+
+- **fix(`feature-liquidacion`):** las especificaciones de **Liquidación General** y **Liquidación Individual** dejan de fijar el período `2026/11` y derivan año y mes del período en curso, por lo que los endpoints esperados por el `HttpTestingController` coinciden con el par que carga la pantalla al iniciar.
+
+### Tests
+
+- `liquidacion-general.component.spec.ts`: el padrón y las acciones usan el período en curso (`anho`/`mes` calculados desde la fecha actual) en lugar de un período fijo.
+- `liquidacion-individual.component.spec.ts`: la ficha, el control y las URLs de ficha usan el período en curso, incluidos los casos de restauración del legajo activo, novedades y antigüedades.
+
 ## [0.38.0] - 2026-12-01
 
 ### Added
