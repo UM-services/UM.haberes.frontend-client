@@ -67,6 +67,36 @@ const etecAsigCargosRoute: Route = {
   data: DATOS_MODULO
 };
 
+const planillaNoDocentesRoute: Route = {
+  path: 'liquidacion/planilla-no-docentes',
+  loadComponent: () =>
+    import('@haberes/feature-liquidacion').then(m => m.PlanillaNoDocentesComponent),
+  canActivate: [authGuard, moduloGuard, permisoRutaGuard],
+  data: DATOS_MODULO
+};
+
+const sacRoute: Route = {
+  path: 'liquidacion/sac',
+  loadComponent: () => import('@haberes/feature-liquidacion').then(m => m.SacComponent),
+  canActivate: [authGuard, moduloGuard, permisoRutaGuard],
+  data: DATOS_MODULO
+};
+
+const sicoreRoute: Route = {
+  path: 'liquidacion/afip-sicore',
+  loadComponent: () => import('@haberes/feature-liquidacion').then(m => m.SicoreComponent),
+  canActivate: [authGuard, moduloGuard, permisoRutaGuard],
+  data: DATOS_MODULO
+};
+
+const libroSueldosDigitalRoute: Route = {
+  path: 'liquidacion/libro-sueldos-digital',
+  loadComponent: () =>
+    import('@haberes/feature-liquidacion').then(m => m.LibroSueldosDigitalComponent),
+  canActivate: [authGuard, moduloGuard, permisoRutaGuard],
+  data: DATOS_MODULO
+};
+
 const totalesGeneralesRoute: Route = {
   path: 'consultas/totales-generales',
   loadComponent: () => import('@haberes/feature-consultas').then(m => m.TotalesGeneralesComponent),
@@ -379,6 +409,10 @@ export const appRoutes: Routes = [
   transferirNovedadesRoute,
   asigCargosRoute,
   etecAsigCargosRoute,
+  planillaNoDocentesRoute,
+  sacRoute,
+  sicoreRoute,
+  libroSueldosDigitalRoute,
   totalesGeneralesRoute,
   totalesCodigoRoute,
   comparacionMesesRoute,
