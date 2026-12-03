@@ -1,5 +1,20 @@
 # Changelog
 
+## [0.39.0] - 2026-12-03
+
+### Added
+
+- **feat(`feature-liquidacion`):** nueva pantalla **Planilla No Docentes** (`/liquidacion/planilla-no-docentes`, migración de `frmPlNoDocentes.frm`): período con mes/año numéricos y navegación `<` `>`, y dos descargas XLSX independientes de categorías y códigos (`GET /core/planilla-no-docentes/{categorias|codigos}/{anho}/{mes}`).
+- **feat(`feature-liquidacion`):** nueva pantalla **Generar SAC** (`/liquidacion/sac`, migración de `frmGeneraSAC.frm`): año, semestre 1/2 y check de adelanto; **Simular** descarga el XLSX (`GET /core/sac/simular/{anho}/{semestre}`) y **Generar** pide confirmación y ejecuta `POST /core/sac/generar/{anho}/{semestre}/{adelanto}` (204). El semestre inicial se calcula correctamente (1 de enero a junio, 2 de julio a diciembre).
+- **feat(`feature-liquidacion`):** nueva pantalla **Generar AFIP (SICORE)** (`/liquidacion/afip-sicore`, migración de `frmGenSICORE.frm`): tres variantes (`sicore`, `registral-docente`, `registral-no-docente`), generación por período y descarga del TXT desde Base64 (`GET /core/afip/{variante}/{anho}/{mes}`). Muestra cantidad de registros, legajos omitidos y advertencias.
+- **feat(`feature-liquidacion`):** nueva pantalla **Libro Sueldos Digital** (`/liquidacion/libro-sueldos-digital`, migración de `frmGenLSD.frm`): búsqueda estándar de personas (`ui-persona-search` + `ui-persona-exacta`), grupo de legajos con alta/eliminación, **Generar Grupo** y **Generar Todos** (`POST /core/libroSueldo/generate/{anho}/{mes}`; lista vacía = todos los liquidados).
+- **feat(`liquidacion`):** las cuatro rutas se registran con `authGuard`, `moduloGuard` y `permisoRutaGuard`, y se agregan a `RUTAS_MIGRADAS` (50/50 opciones del menú; ya no quedan placeholders en Liquidación).
+- **feat(`feature-liquidacion`):** `shared/descarga-archivo.ts` centraliza la descarga de Blob y de Base64 para las pantallas nuevas.
+
+### Tests
+
+- `planilla-no-docentes.component.spec.ts`, `sac.component.spec.ts`, `sicore.component.spec.ts` y `libro-sueldos-digital.component.spec.ts` cubren período, navegación, descargas, confirmación de SAC, variantes y omitidos de AFIP, alta/eliminación del grupo y errores. `feature-liquidacion` queda con 100 tests verdes.
+
 ## [0.38.1] - 2026-12-01
 
 ### Changed
