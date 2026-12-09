@@ -1,0 +1,125 @@
+<div class="w-full pb-4">
+  <header class="um-page-header">
+    <div>
+      <p class="um-eyebrow">Configuración del recibo</p>
+      <h1 class="um-page-title">Empresa emisora</h1>
+      <p class="um-page-desc max-w-3xl">
+        Datos del empleador que se imprimen en el recibo y se usan en el archivo LSD. Es una
+        opción nueva y aditiva; no modifica el “bono” ni el LSD actual.
+      </p>
+    </div>
+    <span class="um-badge" [class.text-emerald-700]="esNuevo" [class.text-um-muted]="!esNuevo">
+      {{ esNuevo ? 'Sin configurar' : 'Configurada' }}
+    </span>
+  </header>
+
+  @if (error()) {
+    <div class="um-alert um-alert-error mt-4" role="alert">{{ error() }}</div>
+  }
+  @if (mensaje()) {
+    <div class="um-alert um-alert-success mt-4">{{ mensaje() }}</div>
+  }
+
+  <div class="mt-4 grid gap-6" [class.opacity-60]="cargando()" [class.pointer-events-none]="cargando()">
+    <section class="um-card p-4">
+      <h2 class="text-sm font-semibold text-um-ink">Identificación</h2>
+      <p class="mt-1 text-xs text-um-muted">
+        Razón social, CUIT y domicilio que se muestran en la sección 1 del recibo.
+      </p>
+      <div class="mt-4 grid gap-4 sm:grid-cols-2">
+        <div class="sm:col-span-2">
+          <label class="um-label" for="empresa-razon">Razón social</label>
+          <input
+            id="empresa-razon"
+            name="razonSocial"
+            class="um-input w-full"
+            maxlength="200"
+            [(ngModel)]="form.razonSocial"
+          />
+        </div>
+        <div>
+          <label class="um-label" for="empresa-cuit">CUIT</label>
+          <input
+            id="empresa-cuit"
+            name="cuit"
+            class="um-input w-full font-mono"
+            maxlength="11"
+            inputmode="numeric"
+            [(ngModel)]="form.cuit"
+          />
+        </div>
+        <div>
+          <label class="um-label" for="empresa-localidad">Localidad</label>
+          <input
+            id="empresa-localidad"
+            name="localidad"
+            class="um-input w-full"
+            maxlength="100"
+            [(ngModel)]="form.localidad"
+          />
+        </div>
+        <div class="sm:col-span-2">
+          <label class="um-label" for="empresa-domicilio">Domicilio</label>
+          <input
+            id="empresa-domicilio"
+            name="domicilio"
+            class="um-input w-full"
+            maxlength="200"
+            [(ngModel)]="form.domicilio"
+          />
+        </div>
+      </div>
+    </section>
+
+    <section class="um-card p-4">
+      <h2 class="text-sm font-semibold text-um-ink">Recursos del recibo</h2>
+      <p class="mt-1 text-xs text-um-muted">
+        Rutas opcionales al logo y al certificado de firma. Se usan cuando se habilite la emisión.
+      </p>
+      <div class="mt-4 grid gap-4 sm:grid-cols-2">
+        <div>
+          <label class="um-label" for="empresa-logo">Logo (ruta)</label>
+          <input
+            id="empresa-logo"
+            name="logoPath"
+            class="um-input w-full font-mono text-xs"
+            maxlength="255"
+            [(ngModel)]="form.logoPath"
+          />
+        </div>
+        <div>
+          <label class="um-label" for="empresa-certificado">Certificado (ruta)</label>
+          <input
+            id="empresa-certificado"
+            name="certificadoPath"
+            class="um-input w-full font-mono text-xs"
+            maxlength="255"
+            [(ngModel)]="form.certificadoPath"
+          />
+        </div>
+      </div>
+      <label class="mt-4 flex items-center gap-2 text-xs text-um-ink">
+        <input
+          type="checkbox"
+          [ngModel]="form.activo === 1"
+          (ngModelChange)="form.activo = $event ? 1 : 0"
+        />
+        Empresa activa
+      </label>
+    </section>
+  </div>
+
+  <div uiStickyFooter>
+    <span class="text-xs text-um-muted">
+      {{ esNuevo ? 'Complete los datos y guarde.' : 'Los cambios se auditan.' }}
+    </span>
+    <div class="flex gap-2">
+      <button type="button" class="um-btn-secondary" (click)="cargar()" [disabled]="cargando()">
+        Recargar
+      </button>
+      <button type="button" class="um-btn-primary" (click)="guardar()" [disabled]="guardando()">
+        {{ guardando() ? 'Guardando…' : 'Guardar' }}
+      </button>
+    </div>
+  </div>
+</div>

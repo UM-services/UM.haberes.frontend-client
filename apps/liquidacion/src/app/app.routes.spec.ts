@@ -9,6 +9,9 @@ describe('rutas del módulo Liquidación', () => {
     (ruta) =>
       ruta.path !== 'login' &&
       ruta.path !== SIN_ACCESO_RUTA &&
+      ruta.path !== 'verificar-recibo/:codigo' &&
+      ruta.path !== 'mi-recibo' &&
+      ruta.path !== 'mi-recibo/:codigo' &&
       ruta.redirectTo === undefined,
   );
 
@@ -21,6 +24,20 @@ describe('rutas del módulo Liquidación', () => {
     const sinAcceso = appRoutes.find((ruta) => ruta.path === SIN_ACCESO_RUTA);
     expect(sinAcceso).toBeDefined();
     expect(sinAcceso?.canActivate).toBeUndefined();
+  });
+
+  it('la verificación pública de recibos no exige sesión', () => {
+    const publica = appRoutes.find((ruta) => ruta.path === 'verificar-recibo/:codigo');
+    expect(publica).toBeDefined();
+    expect(publica?.canActivate).toBeUndefined();
+  });
+
+  it('el portal del trabajador no exige sesión', () => {
+    for (const path of ['mi-recibo', 'mi-recibo/:codigo']) {
+      const publica = appRoutes.find((ruta) => ruta.path === path);
+      expect(publica).toBeDefined();
+      expect(publica?.canActivate).toBeUndefined();
+    }
   });
 
   it('todas las rutas exigen sesión y el guard de facultad', () => {

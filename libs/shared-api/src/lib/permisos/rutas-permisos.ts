@@ -59,6 +59,12 @@ const REGLAS: ReglaPermiso[] = [
   // --- Consultas ---
   { prefijo: '/consultas/bonos-dependencia', claves: ['consultas.bonos_dependencia.ver'] },
   { prefijo: '/consultas/bono-individual', claves: ['consultas.bono_individual.ver'] },
+  {
+    prefijo: '/consultas/recibo-individual',
+    claves: ['consultas.recibo.ver', 'consultas.recibo.generar', 'liquidacion.recibo.emitir'],
+  },
+  { prefijo: '/consultas/recibos-lote', claves: ['liquidacion.recibo.emitir'] },
+  { prefijo: '/consultas/recibos', claves: ['consultas.recibo.ver'] },
   { prefijo: '/consultas/comparacion-meses', claves: ['consultas.comparacion_meses.ver'] },
   { prefijo: '/consultas/totales-generales', claves: ['consultas.totales_generales.ver'] },
   { prefijo: '/consultas/totales-codigo', claves: ['consultas.totales_codigo.ver'] },
@@ -78,6 +84,18 @@ const REGLAS: ReglaPermiso[] = [
   { prefijo: '/consultas/cargos-clase-facultad', claves: ['consultas.cargos_clase_facultad.ver'] },
 
   // --- Contabilidad ---
+  {
+    prefijo: '/contabilidad/contribuciones',
+    claves: ['contabilidad.contribucion.ver', 'contabilidad.contribucion.gestionar'],
+  },
+  {
+    prefijo: '/contabilidad/empresa',
+    claves: ['contabilidad.empresa.ver', 'contabilidad.empresa.gestionar'],
+  },
+  {
+    prefijo: '/contabilidad/conciliacion',
+    claves: ['contabilidad.contribucion.ver', 'contabilidad.contribucion.gestionar'],
+  },
   { prefijo: '/contabilidad/imputacion-individual', claves: ['contabilidad.imputacion_individual.generar'] },
   { prefijo: '/contabilidad/imputacion-masiva', claves: ['contabilidad.imputacion_masiva.generar'] },
   { prefijo: '/contabilidad/formulario-931', claves: ['contabilidad.formulario_931.ver'] },
