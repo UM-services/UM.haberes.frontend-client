@@ -113,7 +113,7 @@
           step="0.01"
           class="um-input text-right font-mono tabular-nums"
           [ngModel]="acreditado()"
-          (ngModelChange)="acreditado.set($event === '' ? null : +$event)"
+          (ngModelChange)="onAcreditado($event)"
         />
       </div>
 
@@ -129,6 +129,19 @@
       </div>
     </div>
 
+    @if (totalPeriodo() !== null) {
+      <p class="mt-3 text-xs text-um-muted">
+        Total del período del legajo:
+        <span class="font-mono tabular-nums">{{ totalPeriodo() | umImporte: 'simbolo' }}</span>
+      </p>
+    }
+
+    @if (importeSinAgregar()) {
+      <p class="mt-3 text-xs text-amber-700">
+        Hay un importe tipeado sin agregar a la lista: no se incluirá en el archivo.
+      </p>
+    }
+
     @if (preparando()) {
       <p class="mt-3 text-xs text-um-muted">Preparando CBUs del legajo...</p>
     }
@@ -142,14 +155,22 @@
           Legajos a acreditar ({{ seleccionados().length }})
         </div>
       </div>
-      <button
-        type="button"
-        class="um-btn-primary"
-        [disabled]="generando() || seleccionados().length === 0"
-        (click)="generar()"
-      >
-        {{ generando() ? 'Generando...' : 'Generar archivo' }}
-      </button>
+      <div class="flex flex-wrap items-center gap-5">
+        <div class="text-right">
+          <div class="um-eyebrow">Total a acreditar</div>
+          <div class="text-sm font-semibold text-um-text font-mono tabular-nums">
+            {{ totalSeleccionado() | umImporte: 'simbolo' }}
+          </div>
+        </div>
+        <button
+          type="button"
+          class="um-btn-primary"
+          [disabled]="generando() || seleccionados().length === 0"
+          (click)="generar()"
+        >
+          {{ generando() ? 'Generando...' : 'Generar archivo' }}
+        </button>
+      </div>
     </div>
 
     @if (seleccionados().length === 0) {
@@ -172,13 +193,24 @@
                 <td class="font-mono tabular-nums">{{ fila.legajoId }}</td>
                 <td>{{ fila.apellidoNombre }}</td>
                 <td class="font-mono">{{ fila.cbu }}</td>
-                <td class="text-right font-mono tabular-nums">{{ fila.acreditado | number: '1.2-2' }}</td>
+                <td class="text-right font-mono tabular-nums">{{ fila.acreditado | umImporte }}</td>
                 <td class="text-right">
                   <button type="button" class="um-btn-secondary" (click)="quitar(i)">Quitar</button>
                 </td>
               </tr>
             }
           </tbody>
+          <tfoot>
+            <tr class="border-t border-um-border-strong">
+              <td colspan="3" class="px-3 py-2.5 text-sm font-semibold text-um-text">
+                Total ({{ seleccionados().length }} legajos)
+              </td>
+              <td class="px-3 py-2.5 text-right text-sm font-semibold text-um-text font-mono tabular-nums">
+                {{ totalSeleccionado() | umImporte: 'simbolo' }}
+              </td>
+              <td></td>
+            </tr>
+          </tfoot>
         </table>
       </div>
     }
