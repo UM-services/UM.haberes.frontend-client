@@ -13,7 +13,6 @@ interface CodigoForm {
   docente: boolean;
   noDocente: boolean;
   transferible: boolean;
-  incluidoEtec: boolean;
   afipPrimero: number | null;
   afipSegundo: number | null;
   grupo: GrupoTipo;
@@ -94,7 +93,6 @@ export class CodigosComponent implements OnInit {
       docente: codigo.docente === 1,
       noDocente: codigo.noDocente === 1,
       transferible: codigo.transferible === 1,
-      incluidoEtec: codigo.incluidoEtec === 1,
       afipPrimero: codigo.afipConceptoSueldoIdPrimerSemestre ?? null,
       afipSegundo: codigo.afipConceptoSueldoIdSegundoSemestre ?? null,
       grupo: '',
@@ -139,7 +137,6 @@ export class CodigosComponent implements OnInit {
       docente: this.form.docente ? 1 : 0,
       noDocente: this.form.noDocente ? 1 : 0,
       transferible: this.form.transferible ? 1 : 0,
-      incluidoEtec: this.form.incluidoEtec ? 1 : 0,
       afipConceptoSueldoIdPrimerSemestre: primero,
       afipConceptoSueldoIdSegundoSemestre: segundo,
     };
@@ -261,7 +258,6 @@ export class CodigosComponent implements OnInit {
       docente: false,
       noDocente: false,
       transferible: false,
-      incluidoEtec: false,
       afipPrimero: null,
       afipSegundo: null,
       grupo: '',
