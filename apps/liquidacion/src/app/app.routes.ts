@@ -237,6 +237,72 @@ const formulario931Route: Route = {
   data: DATOS_MODULO
 };
 
+const contribucionesRoute: Route = {
+  path: 'contabilidad/contribuciones',
+  loadComponent: () =>
+    import('@haberes/feature-recibo-config').then(m => m.ContribucionesComponent),
+  canActivate: [authGuard, moduloGuard, permisoRutaGuard],
+  data: DATOS_MODULO
+};
+
+const empresaRoute: Route = {
+  path: 'contabilidad/empresa',
+  loadComponent: () =>
+    import('@haberes/feature-recibo-config').then(m => m.EmpresaComponent),
+  canActivate: [authGuard, moduloGuard, permisoRutaGuard],
+  data: DATOS_MODULO
+};
+
+const conciliacionRoute: Route = {
+  path: 'contabilidad/conciliacion',
+  loadComponent: () =>
+    import('@haberes/feature-recibo-config').then(m => m.ConciliacionComponent),
+  canActivate: [authGuard, moduloGuard, permisoRutaGuard],
+  data: DATOS_MODULO
+};
+
+const reciboIndividualRoute: Route = {
+  path: 'consultas/recibo-individual',
+  loadComponent: () =>
+    import('@haberes/feature-recibo-config').then(m => m.ReciboComponent),
+  canActivate: [authGuard, moduloGuard, permisoRutaGuard],
+  data: DATOS_MODULO
+};
+
+const recibosRoute: Route = {
+  path: 'consultas/recibos',
+  loadComponent: () =>
+    import('@haberes/feature-recibo-config').then(m => m.RecibosComponent),
+  canActivate: [authGuard, moduloGuard, permisoRutaGuard],
+  data: DATOS_MODULO
+};
+
+const reciboLoteRoute: Route = {
+  path: 'consultas/recibos-lote',
+  loadComponent: () =>
+    import('@haberes/feature-recibo-config').then(m => m.ReciboLoteComponent),
+  canActivate: [authGuard, moduloGuard, permisoRutaGuard],
+  data: DATOS_MODULO
+};
+
+const verificarReciboRoute: Route = {
+  path: 'verificar-recibo/:codigo',
+  loadComponent: () =>
+    import('@haberes/feature-recibo-config').then(m => m.VerificarReciboComponent)
+};
+
+const miReciboRoute: Route = {
+  path: 'mi-recibo',
+  loadComponent: () =>
+    import('@haberes/feature-recibo-config').then(m => m.MiReciboComponent)
+};
+
+const miReciboCodigoRoute: Route = {
+  path: 'mi-recibo/:codigo',
+  loadComponent: () =>
+    import('@haberes/feature-recibo-config').then(m => m.MiReciboComponent)
+};
+
 const imputacionMasivaRoute: Route = {
   path: 'contabilidad/imputacion-masiva',
   loadComponent: () => import('@haberes/feature-contabilidad').then(m => m.ImputacionMasivaComponent),
@@ -433,6 +499,15 @@ export const appRoutes: Routes = [
   bonosDependenciaRoute,
   imputacionIndividualRoute,
   formulario931Route,
+  contribucionesRoute,
+  empresaRoute,
+  conciliacionRoute,
+  reciboIndividualRoute,
+  recibosRoute,
+  reciboLoteRoute,
+  verificarReciboRoute,
+  miReciboRoute,
+  miReciboCodigoRoute,
   imputacionMasivaRoute,
   imputacionesCargosRoute,
   imputacionesCargosClaseRoute,

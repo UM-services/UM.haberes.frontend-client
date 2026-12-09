@@ -27,7 +27,6 @@
             <th class="text-center">Doc</th>
             <th class="text-center">No doc</th>
             <th class="text-center">Transf</th>
-            <th class="text-center">ETEC</th>
             <th class="text-center">Rem</th>
             <th class="text-center">No rem</th>
             <th class="text-center">Ded</th>
@@ -38,11 +37,11 @@
         <tbody>
           @if (cargando()) {
             <tr>
-              <td colspan="11" class="py-8 text-center text-um-muted">Cargando…</td>
+              <td colspan="10" class="py-8 text-center text-um-muted">Cargando…</td>
             </tr>
           } @else if (codigos().length === 0) {
             <tr>
-              <td colspan="11" class="py-8 text-center text-um-muted">Sin códigos registrados.</td>
+              <td colspan="10" class="py-8 text-center text-um-muted">Sin códigos registrados.</td>
             </tr>
           }
           @for (codigo of codigos(); track codigo.codigoId) {
@@ -56,7 +55,6 @@
               <td class="text-center">{{ marca(codigo.docente) ? '✓' : '—' }}</td>
               <td class="text-center">{{ marca(codigo.noDocente) ? '✓' : '—' }}</td>
               <td class="text-center">{{ marca(codigo.transferible) ? '✓' : '—' }}</td>
-              <td class="text-center">{{ marca(codigo.incluidoEtec) ? '✓' : '—' }}</td>
               <td class="text-center">
                 {{ marca(grupoDe(codigo.codigoId)?.remunerativo) ? '✓' : '—' }}
               </td>
@@ -112,10 +110,6 @@
             <label class="flex items-center gap-2 text-sm text-um-text">
               <input type="checkbox" [(ngModel)]="form.transferible" name="transferible" />
               Transferible
-            </label>
-            <label class="flex items-center gap-2 text-sm text-um-text">
-              <input type="checkbox" [(ngModel)]="form.incluidoEtec" name="incluidoEtec" />
-              Incluido ETEC
             </label>
           </div>
         </fieldset>
