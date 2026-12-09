@@ -1,0 +1,255 @@
+<div class="w-full pb-4">
+  <header class="um-page-header">
+    <div>
+      <p class="um-eyebrow">Configuración del recibo</p>
+      <h1 class="um-page-title">Contribuciones del período</h1>
+      <p class="um-page-desc max-w-3xl">
+        Tasas y conceptos patronales del período para el recibo. Es una tabla nueva: no modifica
+        el Control del Período ni la liquidación existente.
+      </p>
+    </div>
+
+    <div class="flex flex-wrap items-end gap-2">
+      <button
+        type="button"
+        class="um-btn-secondary h-9 w-9 justify-center px-0 font-mono text-base"
+        title="Mes anterior"
+        aria-label="Mes anterior"
+        (click)="irAnterior()"
+        [disabled]="cargando()"
+      >
+        &lt;
+      </button>
+      <div>
+        <label class="um-label" for="contrib-mes">Mes</label>
+        <input
+          id="contrib-mes"
+          name="mes"
+          type="number"
+          min="1"
+          max="12"
+          class="um-input w-20 text-center font-mono tabular-nums"
+          [ngModel]="mes()"
+          (ngModelChange)="mes.set(+$event)"
+          (change)="recargarPeriodo()"
+          (keydown.enter)="recargarPeriodo()"
+        />
+      </div>
+      <div>
+        <label class="um-label" for="contrib-anho">Año</label>
+        <input
+          id="contrib-anho"
+          name="anho"
+          type="number"
+          min="2000"
+          max="2100"
+          class="um-input w-24 text-center font-mono tabular-nums"
+          [ngModel]="anho()"
+          (ngModelChange)="anho.set(+$event)"
+          (change)="recargarPeriodo()"
+          (keydown.enter)="recargarPeriodo()"
+        />
+      </div>
+      <button
+        type="button"
+        class="um-btn-secondary h-9 w-9 justify-center px-0 font-mono text-base"
+        title="Mes siguiente"
+        aria-label="Mes siguiente"
+        (click)="irSiguiente()"
+        [disabled]="cargando()"
+      >
+        &gt;
+      </button>
+      <span class="um-badge" [class.text-emerald-700]="esNuevo" [class.text-um-muted]="!esNuevo">
+        {{ esNuevo ? 'Período nuevo' : 'Período existente' }}
+      </span>
+    </div>
+  </header>
+
+  @if (error()) {
+    <div class="um-alert um-alert-error mt-4" role="alert">{{ error() }}</div>
+  }
+  @if (mensaje()) {
+    <div class="um-alert um-alert-success mt-4">{{ mensaje() }}</div>
+  }
+  @if (esNuevo && !cargando()) {
+    <div class="um-alert mt-4">
+      Sin contribuciones para {{ periodoTexto }}. Use <strong>Cargar desde Control</strong> para
+      partir de las tasas legales o agregue los conceptos manualmente.
+    </div>
+  }
+
+  <div class="mt-4 flex flex-wrap items-center gap-2">
+    <button type="button" class="um-btn-secondary" (click)="sembrar()" [disabled]="sembrando()">
+      {{ sembrando() ? 'Cargando…' : 'Cargar desde Control' }}
+    </button>
+    <button type="button" class="um-btn-secondary" (click)="copiar()" [disabled]="copiando()">
+      {{ copiando() ? 'Copiando…' : 'Copiar período anterior' }}
+    </button>
+    <button type="button" class="um-btn-secondary" (click)="agregar()" [disabled]="cargando()">
+      Agregar concepto
+    </button>
+    <button type="button" class="um-btn-secondary" (click)="validar()" [disabled]="guardando()">
+      Validar
+    </button>
+    <div class="ml-auto flex items-center gap-3">
+      <span class="text-xs text-um-muted">
+        {{ activos }} activo(s) de {{ filas.length }}
+      </span>
+      <button type="button" class="um-btn-primary" (click)="guardar()" [disabled]="guardando()">
+        {{ guardando() ? 'Guardando…' : 'Guardar' }}
+      </button>
+    </div>
+  </div>
+
+  <div class="mt-4 overflow-x-auto" [class.opacity-60]="cargando()" [class.pointer-events-none]="cargando()">
+    <table class="um-table w-full min-w-[1100px]">
+      <thead>
+        <tr>
+          <th class="text-left">Código</th>
+          <th class="text-left">Nombre</th>
+          <th class="text-left">Base AFIP</th>
+          <th class="text-right">Tasa %</th>
+          <th class="text-right">Importe fijo</th>
+          <th class="text-left">Tipo</th>
+          <th class="text-left">Rubro</th>
+          <th class="text-right">Orden</th>
+          <th class="text-center">Activa</th>
+          <th class="text-left">Observación</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (fila of filas; track $index) {
+          <tr>
+            <td>
+              <input
+                class="um-input w-24 font-mono uppercase"
+                maxlength="10"
+                [(ngModel)]="fila.codigo"
+                aria-label="Código"
+              />
+            </td>
+            <td>
+              <input
+                class="um-input w-56"
+                maxlength="100"
+                [(ngModel)]="fila.nombre"
+                aria-label="Nombre"
+              />
+            </td>
+            <td>
+              <select class="um-input w-28" [(ngModel)]="fila.baseAfip" aria-label="Base AFIP">
+                @for (base of bases; track base.label) {
+                  <option [ngValue]="base.valor">{{ base.label }}</option>
+                }
+              </select>
+            </td>
+            <td>
+              <input
+                class="um-input w-24 text-right font-mono tabular-nums"
+                type="number"
+                min="0"
+                max="100"
+                step="0.0001"
+                [(ngModel)]="fila.tasa"
+                aria-label="Tasa"
+              />
+            </td>
+            <td>
+              <input
+                class="um-input w-28 text-right font-mono tabular-nums"
+                type="number"
+                min="0"
+                step="0.01"
+                [(ngModel)]="fila.importeFijo"
+                aria-label="Importe fijo"
+              />
+            </td>
+            <td>
+              <select class="um-input w-32" [(ngModel)]="fila.tipo" aria-label="Tipo">
+                @for (tipo of tipos; track tipo.valor) {
+                  <option [ngValue]="tipo.valor">{{ tipo.label }}</option>
+                }
+              </select>
+            </td>
+            <td>
+              <select class="um-input w-36" [(ngModel)]="fila.rubro" aria-label="Rubro">
+                @for (rubro of rubros; track rubro.valor) {
+                  <option [ngValue]="rubro.valor">{{ rubro.label }}</option>
+                }
+              </select>
+            </td>
+            <td>
+              <input
+                class="um-input w-20 text-right font-mono tabular-nums"
+                type="number"
+                min="0"
+                step="1"
+                [(ngModel)]="fila.orden"
+                aria-label="Orden"
+              />
+            </td>
+            <td class="text-center">
+              <input
+                type="checkbox"
+                [ngModel]="fila.activo === 1"
+                (ngModelChange)="fila.activo = $event ? 1 : 0"
+                aria-label="Activa"
+              />
+            </td>
+            <td>
+              <input
+                class="um-input w-48"
+                maxlength="200"
+                [(ngModel)]="fila.observacion"
+                aria-label="Observación"
+              />
+            </td>
+            <td class="text-right">
+              <button
+                type="button"
+                class="um-btn-secondary h-8 px-2 text-xs"
+                (click)="eliminar($index)"
+              >
+                Quitar
+              </button>
+            </td>
+          </tr>
+        } @empty {
+          <tr>
+            <td colspan="11" class="py-6 text-center text-sm text-um-muted">
+              No hay conceptos cargados para {{ periodoTexto }}.
+            </td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+
+  <div class="mt-4 grid gap-3 sm:grid-cols-2">
+    <div class="um-card p-4">
+      <p class="um-label">Origen de los valores</p>
+      <p class="mt-1 text-xs text-um-muted">
+        <strong>Cargar desde Control</strong> copia jubilación, INSSJP, obra social, ANSAL y FSR.
+        ART, SCVO y las contribuciones convencionales se completan en esta tabla.
+      </p>
+    </div>
+    <div class="um-card p-4">
+      <p class="um-label">Compatibilidad</p>
+      <p class="mt-1 text-xs text-um-muted">
+        Esta pantalla no modifica <code>control</code> ni <code>item</code>. El recibo y la
+        conciliación contra el F.931 consumen estos valores en una etapa posterior.
+      </p>
+    </div>
+  </div>
+
+  <div uiStickyFooter>
+    <span class="text-xs text-um-muted">
+      {{ periodoTexto }} · {{ filas.length }} fila(s) · {{ activos }} activa(s)
+    </span>
+    <button type="button" class="um-btn-primary" (click)="guardar()" [disabled]="guardando()">
+      {{ guardando() ? 'Guardando…' : 'Guardar' }}
+    </button>
+  </div>
+</div>

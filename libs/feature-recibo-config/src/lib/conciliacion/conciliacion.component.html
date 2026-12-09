@@ -1,0 +1,159 @@
+<div class="w-full pb-4">
+  <header class="um-page-header">
+    <div>
+      <p class="um-eyebrow">Control del recibo</p>
+      <h1 class="um-page-title">Conciliación F.931</h1>
+      <p class="um-page-desc max-w-3xl">
+        Compara las contribuciones calculadas por legajo con el total del Formulario 931 del
+        período. Usa las mismas bases del registro 04 del LSD.
+      </p>
+    </div>
+
+    <div class="flex flex-wrap items-end gap-2">
+      <button
+        type="button"
+        class="um-btn-secondary h-9 w-9 justify-center px-0 font-mono text-base"
+        title="Mes anterior"
+        aria-label="Mes anterior"
+        (click)="irAnterior()"
+        [disabled]="cargando()"
+      >
+        &lt;
+      </button>
+      <div>
+        <label class="um-label" for="conc-mes">Mes</label>
+        <input
+          id="conc-mes"
+          name="mes"
+          type="number"
+          min="1"
+          max="12"
+          class="um-input w-20 text-center font-mono tabular-nums"
+          [ngModel]="mes()"
+          (ngModelChange)="mes.set(+$event)"
+          (change)="recargarPeriodo()"
+          (keydown.enter)="recargarPeriodo()"
+        />
+      </div>
+      <div>
+        <label class="um-label" for="conc-anho">Año</label>
+        <input
+          id="conc-anho"
+          name="anho"
+          type="number"
+          min="2000"
+          max="2100"
+          class="um-input w-24 text-center font-mono tabular-nums"
+          [ngModel]="anho()"
+          (ngModelChange)="anho.set(+$event)"
+          (change)="recargarPeriodo()"
+          (keydown.enter)="recargarPeriodo()"
+        />
+      </div>
+      <button
+        type="button"
+        class="um-btn-secondary h-9 w-9 justify-center px-0 font-mono text-base"
+        title="Mes siguiente"
+        aria-label="Mes siguiente"
+        (click)="irSiguiente()"
+        [disabled]="cargando()"
+      >
+        &gt;
+      </button>
+      <button type="button" class="um-btn-primary" (click)="conciliar()" [disabled]="cargando()">
+        {{ cargando() ? 'Calculando…' : 'Calcular y conciliar' }}
+      </button>
+    </div>
+  </header>
+
+  @if (error()) {
+    <div class="um-alert um-alert-error mt-4" role="alert">{{ error() }}</div>
+  }
+
+  @if (conciliacion(); as resultado) {
+    <div class="mt-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+      <div class="um-card p-4">
+        <p class="um-label">Calculado</p>
+        <p class="mt-1 text-lg font-semibold font-mono tabular-nums text-um-ink">
+          {{ resultado.totalCalculado | number: '1.2-2' }}
+        </p>
+      </div>
+      <div class="um-card p-4">
+        <p class="um-label">F.931</p>
+        <p class="mt-1 text-lg font-semibold font-mono tabular-nums text-um-ink">
+          {{ resultado.totalF931 === null ? '—' : (resultado.totalF931 | number: '1.2-2') }}
+        </p>
+      </div>
+      <div class="um-card p-4">
+        <p class="um-label">Diferencia</p>
+        <p class="mt-1 text-lg font-semibold font-mono tabular-nums"
+           [class.text-red-600]="resultado.estado === 'DIFERENCIA'">
+          {{ resultado.diferencia === null ? '—' : (resultado.diferencia | number: '1.2-2') }}
+        </p>
+      </div>
+      <div class="um-card p-4">
+        <p class="um-label">Estado</p>
+        <p class="mt-1">
+          <span class="um-badge"
+                [class.text-emerald-700]="resultado.estado === 'OK'"
+                [class.text-red-600]="resultado.estado === 'DIFERENCIA'"
+                [class.text-amber-700]="resultado.estado === 'SIN_F931'">
+            {{ estado }}
+          </span>
+        </p>
+      </div>
+    </div>
+
+    @if (resultado.estado === 'SIN_F931') {
+      <div class="um-alert um-alert-warn mt-4">
+        No hay totales del F.931 cargados para {{ periodoTexto }}. Cárguelos en
+        <strong>Totales Formulario 931</strong> para poder conciliar.
+      </div>
+    }
+    @if (resultado.estado === 'DIFERENCIA') {
+      <div class="um-alert um-alert-warn mt-4">
+        La diferencia supera la tolerancia de {{ resultado.tolerancia | number: '1.2-2' }}.
+        Revise las tasas, las bases o los totales del F.931 antes de emitir el recibo.
+      </div>
+    }
+
+    <div class="mt-4 overflow-x-auto">
+      <table class="um-table w-full min-w-[760px]">
+        <thead>
+          <tr>
+            <th class="text-left">Legajo</th>
+            <th class="text-left">Apellido, Nombre</th>
+            <th class="text-left">CUIL</th>
+            <th class="text-right">Base 1</th>
+            <th class="text-right">Base 5</th>
+            <th class="text-right">Base 8</th>
+            <th class="text-right">Base 9</th>
+            <th class="text-right">Contribuciones</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (legajo of resultado.legajos; track legajo.legajoId) {
+            <tr>
+              <td class="font-mono tabular-nums">{{ legajo.legajoId }}</td>
+              <td>{{ legajo.apellidoNombre }}</td>
+              <td class="font-mono">{{ legajo.cuil }}</td>
+              <td class="text-right font-mono tabular-nums">{{ legajo.base1 | number: '1.2-2' }}</td>
+              <td class="text-right font-mono tabular-nums">{{ legajo.base5 | number: '1.2-2' }}</td>
+              <td class="text-right font-mono tabular-nums">{{ legajo.base8 | number: '1.2-2' }}</td>
+              <td class="text-right font-mono tabular-nums">{{ legajo.base9 | number: '1.2-2' }}</td>
+              <td class="text-right font-mono tabular-nums font-semibold">
+                {{ legajo.total | number: '1.2-2' }}
+              </td>
+            </tr>
+          } @empty {
+            <tr>
+              <td colspan="8" class="py-6 text-center text-sm text-um-muted">
+                No hay liquidaciones para {{ periodoTexto }}.
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  }
+</div>

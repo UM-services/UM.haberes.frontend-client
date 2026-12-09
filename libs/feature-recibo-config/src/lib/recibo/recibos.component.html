@@ -1,0 +1,68 @@
+<div class="w-full pb-4">
+  <header class="um-page-header">
+    <div>
+      <p class="um-eyebrow">Recibos de haberes</p>
+      <h1 class="um-page-title">Recibos emitidos</h1>
+      <p class="um-page-desc max-w-3xl">
+        Recibos del período con su estado, neto y contribuciones. La descarga registra la puesta
+        a disposición en el portal.
+      </p>
+    </div>
+    <div class="flex flex-wrap items-end gap-2">
+      <button type="button" class="um-btn-secondary h-9 w-9 px-0" (click)="cambiarMes(-1)">&lt;</button>
+      <span class="um-input w-24 text-center font-mono tabular-nums">{{ periodoTexto }}</span>
+      <button type="button" class="um-btn-secondary h-9 w-9 px-0" (click)="cambiarMes(1)">&gt;</button>
+      <button type="button" class="um-btn-secondary" (click)="cargar()" [disabled]="cargando()">
+        Recargar
+      </button>
+    </div>
+  </header>
+
+  @if (error()) {
+    <div class="um-alert um-alert-error mt-4" role="alert">{{ error() }}</div>
+  }
+  @if (mensaje()) {
+    <div class="um-alert um-alert-success mt-4">{{ mensaje() }}</div>
+  }
+
+  <div class="mt-4 overflow-x-auto" [class.opacity-60]="cargando()">
+    <table class="um-table w-full min-w-[900px]">
+      <thead>
+        <tr>
+          <th class="text-left">Recibo</th>
+          <th class="text-right">Legajo</th>
+          <th class="text-left">Tipo</th>
+          <th class="text-left">Estado</th>
+          <th class="text-right">Neto</th>
+          <th class="text-right">Contribuciones</th>
+          <th class="text-left">Verificación</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (recibo of recibos(); track recibo.reciboId) {
+          <tr>
+            <td class="font-mono text-xs">{{ recibo.numero }}</td>
+            <td class="text-right font-mono tabular-nums">{{ recibo.legajoId }}</td>
+            <td>{{ recibo.tipo }}</td>
+            <td><span class="um-badge" [class]="estadoClass(recibo.estado)">{{ recibo.estado }}</span></td>
+            <td class="text-right font-mono tabular-nums">{{ recibo.totalNeto | number: '1.2-2' }}</td>
+            <td class="text-right font-mono tabular-nums">{{ recibo.totalContribuciones | number: '1.2-2' }}</td>
+            <td class="font-mono text-[10px]">{{ recibo.codigoVerificacion }}</td>
+            <td class="text-right">
+              <button type="button" class="um-btn-secondary h-8 px-2 text-xs" (click)="descargar(recibo)">
+                PDF
+              </button>
+            </td>
+          </tr>
+        } @empty {
+          <tr>
+            <td colspan="8" class="py-6 text-center text-sm text-um-muted">
+              No hay recibos emitidos para {{ periodoTexto }}.
+            </td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+</div>

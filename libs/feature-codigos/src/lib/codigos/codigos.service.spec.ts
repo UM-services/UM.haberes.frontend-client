@@ -16,7 +16,6 @@ describe('CodigosService', () => {
     docente: 1,
     noDocente: 1,
     transferible: 0,
-    incluidoEtec: 0,
     afipConceptoSueldoIdPrimerSemestre: null,
     afipConceptoSueldoIdSegundoSemestre: null,
   };

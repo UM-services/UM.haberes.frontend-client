@@ -9,7 +9,6 @@ export interface Codigo {
   docente: number;
   noDocente: number;
   transferible: number;
-  incluidoEtec: number;
   afipConceptoSueldoIdPrimerSemestre: number | null;
   afipConceptoSueldoIdSegundoSemestre: number | null;
 }
