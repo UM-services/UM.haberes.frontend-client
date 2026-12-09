@@ -10,7 +10,13 @@ import {
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { LegajoActivoService, Persona } from '@haberes/shared-api';
-import { InputFechaComponent, PersonaExactaComponent, PersonaSearchComponent } from '@haberes/ui-layout';
+import {
+  formatearImporteUm,
+  ImportePipe,
+  InputFechaComponent,
+  PersonaExactaComponent,
+  PersonaSearchComponent,
+} from '@haberes/ui-layout';
 
 import { AcreditacionArchivoService } from '../acreditacion-archivo.service';
 import { Banco, FilaAcreditacion, RechazoAcreditacion } from '../movimientos.models';
@@ -42,6 +48,7 @@ interface Seleccionado {
     PersonaExactaComponent,
     PeriodoNavComponent,
     RechazosGridComponent,
+    ImportePipe,
   ],
   templateUrl: './archivo-individual.component.html',
 })
@@ -65,6 +72,8 @@ export class ArchivoIndividualComponent {
   filas = signal<FilaAcreditacion[]>([]);
   cbuSeleccionado = signal('');
   acreditado = signal<number | null>(null);
+  /** Suma del período del legajo preparado (`preparacion.totalAcreditado`), como referencia. */
+  totalPeriodo = signal<number | null>(null);
 
   seleccionados = signal<Seleccionado[]>([]);
   generando = signal(false);
@@ -79,6 +88,44 @@ export class ArchivoIndividualComponent {
       )
       .map((fila) => fila.cbu),
   );
+
+  /**
+   * Total a acreditar de la lista en curso.
+   *
+   * Se suma en centavos (mismo criterio que el backend: `movePointRight(2)` +
+   * `HALF_UP`) para que el total mostrado coincida con el trailer del archivo y
+   * no arrastre el residuo binario de sumar decimales en punto flotante.
+   */
+  readonly totalSeleccionado = computed(() => {
+    const centavos = this.seleccionados().reduce(
+      (total, fila) =>
+        total + (Number.isFinite(fila.acreditado) ? Math.round(fila.acreditado * 100) : 0),
+      0,
+    );
+    return centavos / 100;
+  });
+
+  /**
+   * Hay un importe tipeado que todavía no se agregó a la lista: si se genera el
+   * archivo así, esa fila no viaja al banco.
+   */
+  readonly importeSinAgregar = computed(() => {
+    const persona = this.persona();
+    const cbu = this.cbuSeleccionado();
+    const acreditado = this.acreditado();
+    if (
+      !persona ||
+      !cbu ||
+      acreditado === null ||
+      !Number.isFinite(acreditado) ||
+      acreditado <= 0
+    ) {
+      return false;
+    }
+    return !this.seleccionados().some(
+      (fila) => fila.legajoId === persona.legajoId && fila.cbu === cbu,
+    );
+  });
 
   constructor() {
     // Restaura la persona con la que se venía trabajando en otra opción.
@@ -101,6 +148,7 @@ export class ArchivoIndividualComponent {
       this.filas.set([]);
       this.cbuSeleccionado.set('');
       this.acreditado.set(null);
+      this.totalPeriodo.set(null);
       return;
     }
     this.legajoActivo.fijar(persona);
@@ -116,9 +164,11 @@ export class ArchivoIndividualComponent {
     this.preparando.set(true);
     this.error.set(null);
     this.mensaje.set(null);
+    this.totalPeriodo.set(null);
     this.service.prepararLegajo(persona.legajoId, this.anho(), this.mes()).subscribe({
       next: (preparacion) => {
         this.filas.set(preparacion.filas ?? []);
+        this.totalPeriodo.set(preparacion.totalAcreditado ?? null);
         const cbu = this.cbus()[0] ?? '';
         this.cbuSeleccionado.set(cbu);
         this.acreditado.set(this.importeDe(cbu));
@@ -126,6 +176,7 @@ export class ArchivoIndividualComponent {
       },
       error: (err: HttpErrorResponse) => {
         this.filas.set([]);
+        this.totalPeriodo.set(null);
         this.cbuSeleccionado.set('');
         this.acreditado.set(null);
         this.error.set(this.mensajeHttp(err, 'No se pudieron preparar los CBUs del legajo.'));
@@ -137,6 +188,15 @@ export class ArchivoIndividualComponent {
   onCbuSeleccionado(cbu: string): void {
     this.cbuSeleccionado.set(cbu);
     this.acreditado.set(this.importeDe(cbu));
+  }
+
+  onAcreditado(valor: string | number | null): void {
+    if (valor === null || valor === '') {
+      this.acreditado.set(null);
+      return;
+    }
+    const numero = typeof valor === 'number' ? valor : Number(valor);
+    this.acreditado.set(Number.isFinite(numero) ? numero : null);
   }
 
   agregar(): void {
@@ -152,7 +212,7 @@ export class ArchivoIndividualComponent {
       this.error.set('Seleccione un CBU.');
       return;
     }
-    if (acreditado === null || acreditado <= 0) {
+    if (acreditado === null || !Number.isFinite(acreditado) || acreditado <= 0) {
       this.error.set('El importe a acreditar debe ser mayor a cero.');
       return;
     }
@@ -204,8 +264,9 @@ export class ArchivoIndividualComponent {
           descargarBase64(respuesta.contenido, respuesta.nombreArchivo);
           this.rechazos.set(respuesta.rechazos ?? []);
           this.mensaje.set(
-            `Archivo ${respuesta.nombreArchivo}: ${respuesta.cantidad} legajos por ${this.importe(
+            `Archivo ${respuesta.nombreArchivo}: ${respuesta.cantidad} legajos por ${formatearImporteUm(
               respuesta.total,
+              'simbolo',
             )}.`,
           );
           this.generando.set(false);
@@ -218,7 +279,7 @@ export class ArchivoIndividualComponent {
   }
 
   importe(valor: number | null | undefined): string {
-    return new Intl.NumberFormat('es-AR', { style: 'currency', currency: 'ARS' }).format(valor ?? 0);
+    return formatearImporteUm(valor, 'simbolo');
   }
 
   private importeDe(cbu: string): number | null {
@@ -234,6 +295,7 @@ export class ArchivoIndividualComponent {
     this.filas.set([]);
     this.cbuSeleccionado.set('');
     this.acreditado.set(null);
+    this.totalPeriodo.set(null);
   }
 
   private hoyIso(): string {

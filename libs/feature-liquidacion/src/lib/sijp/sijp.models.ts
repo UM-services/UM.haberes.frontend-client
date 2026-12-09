@@ -37,6 +37,7 @@ export const VARIANTES_SIJP: readonly OpcionVarianteSijp[] = [
   {
     valor: 'etec',
     etiqueta: 'ETEC',
-    descripcion: 'Variante ETEC: descuenta el aporte solidario y ajusta los legajos sólo ETEC.'
+    descripcion:
+      'Variante ETEC: descuenta el aporte solidario y aplica el tratamiento ETEC a los legajos con Jubilación Secundario (código 70).'
   }
 ];
