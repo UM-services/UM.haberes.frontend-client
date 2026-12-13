@@ -1,11 +1,12 @@
 # Um Haberes Frontend Client
 
-![Angular](https://img.shields.io/badge/Angular-22.1.8-DD0031?logo=angular&logoColor=white)
-![Nx](https://img.shields.io/badge/Nx-23.3.0-143055?logo=nx&logoColor=white)
+![Angular](https://img.shields.io/badge/Angular-22.3.3-DD0031?logo=angular&logoColor=white)
+![Nx](https://img.shields.io/badge/Nx-24.1.1-143055?logo=nx&logoColor=white)
 ![TypeScript](https://img.shields.io/badge/TypeScript-6.0.3-3178C6?logo=typescript&logoColor=white)
-![Tailwind CSS](https://img.shields.io/badge/Tailwind%20CSS-4-06B6D4?logo=tailwindcss&logoColor=white)
-![Vitest](https://img.shields.io/badge/Vitest-4.1.11-6E9F18?logo=vitest&logoColor=white)
-![Playwright](https://img.shields.io/badge/Playwright-1.64.0-2EAD33?logo=playwright&logoColor=white)
+![Tailwind CSS](https://img.shields.io/badge/Tailwind%20CSS-4.3.5-06B6D4?logo=tailwindcss&logoColor=white)
+![Vitest](https://img.shields.io/badge/Vitest-5.1.2-6E9F18?logo=vitest&logoColor=white)
+![Playwright](https://img.shields.io/badge/Playwright-1.66.0-2EAD33?logo=playwright&logoColor=white)
+![ESLint](https://img.shields.io/badge/ESLint-10.17.0-4B32C3?logo=eslint&logoColor=white)
 ![Node.js](https://img.shields.io/badge/Node.js-24.15%2B-5FA04E?logo=nodedotjs&logoColor=white)
 ![npm](https://img.shields.io/badge/npm-11.6.2-CB3837?logo=npm&logoColor=white)
 ![Docker](https://img.shields.io/badge/Docker-multietapa-2496ED?logo=docker&logoColor=white)
@@ -240,10 +241,11 @@ multietapa `docker/app.Dockerfile`, matriz desde el input `apps`) y `deploy`
 ## Tecnologías
 
 - Node.js 24.15+ (mínimo requerido por Angular CLI 22)
-- Angular 22.1.8 (standalone components)
-- Nx 23.3.0
-- Tailwind CSS 4
+- Angular 22.3.3 (standalone components)
+- Nx 24.1.1
+- Tailwind CSS 4.3.5
 - TypeScript 6.0.3
-- Vitest
-- Playwright (E2E)
+- Vitest 5
+- Playwright 1.66 (E2E)
+- ESLint 10
 - Docker + Nginx

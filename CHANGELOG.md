@@ -1,5 +1,16 @@
 # Changelog
 
+## [0.40.1] - 2026-12-13
+
+### Changed
+
+- **chore(`workspace`):** actualización mayor del toolchain del monorepo: **Nx 23.3.0 → 24.1.1** (raíz y todos los paquetes `@nx/*`), **Angular 22.1.8/22.1.9 → 22.3.3** (`@angular/cdk`, `@angular/common`, `@angular/compiler`, `@angular/core`, `@angular/forms`, `@angular/platform-browser`, `@angular/router`; `@angular/build`, `@angular/cli`, `@angular-devkit/*` y `@schematics/angular` en `^22.3.1`), **ESLint 9 → 10.17.0** con `@eslint/js ^10.0.1`, `angular-eslint ^22.8.0` y `typescript-eslint ^8.75.0`, **Vitest 4.0.8 → 5.1.2**, **Playwright 1.63 → 1.66.0**, `@tailwindcss/postcss`/`tailwindcss ^4.3.5`, `jsdom ^30.1.3`, `prettier ^3.10.2`, `postcss ^8.5.35`, `@swc/core ^1.16.30` y `@swc-node/register ^1.12.1`. TypeScript permanece en `6.0.3` y `engines.node` en `>=24.15.0`. Se retira `@oxc-project/runtime`, que ya no se declara ni se usa. `package-lock.json` se resuelve completo con las versiones anteriores (`@angular/core 22.3.3`, `nx 24.1.1`, `vitest 5.1.2`, `eslint 10.17.0`).
+- **chore(`nx`):** el target `lint` de las 4 apps y de las 25 librerías deja de declarar el executor `@nx/eslint:lint` y pasa a inferirse con `@nx/eslint/plugin` (`cwd: workspaceRoot`) sobre una lista `include` explícita; cada `project.json` conserva sólo las entradas del target (`default`, `^default`, la configuración de ESLint del workspace y `externalDependencies: ["eslint"]`).
+- **chore(`nx`):** `nx.json` habilita `affected.legacy: true` para mantener el comportamiento de `nx affected` que usa el CI (`ci.yml`, `deploy-pipeline.yml`) y compacta el formato de `namedInputs`/`targetDefaults`; se retira el `targetDefaults` de `@nx/eslint:lint`, ahora resuelto por el plugin.
+- **chore(`nx`):** los targets `serve` de las apps esperan la señal de listo (`readyWhen: { signal: true }`) y los `e2e` (Playwright) esperan la señal y declaran `dependsOn: ["build"]` en lugar de servir sobre un build implícito; `defaultConfiguration` queda declarado dentro de cada target.
+- **docs(`workspace`):** `AGENTS.md` documenta el toolchain vigente: Nx 24.1.1, Angular 22.3.3, TypeScript 6.0.3, Vitest 5.1.2 y ESLint 10.17 (antes Nx 23.3.0, Angular 22, Vitest 4).
+- **docs:** `README.md` actualiza los badges de Angular (`22.3.3`), Nx (`24.1.1`), Tailwind CSS (`4.3.5`), Vitest (`5.1.2`) y Playwright (`1.66.0`), agrega el badge de ESLint (`10.17.0`, declarado en `package.json` y usado por `eslint.config.mjs`) y actualiza la lista de **Tecnologías**.
+
 ## [0.40.0] - 2026-12-08
 
 ### Added
