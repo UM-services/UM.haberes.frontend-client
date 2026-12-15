@@ -2,10 +2,7 @@
   "defaultBase": "main",
   "namedInputs": {
     "sharedGlobals": [],
-    "default": [
-      "{projectRoot}/**/*",
-      "sharedGlobals"
-    ],
+    "default": ["{projectRoot}/**/*", "sharedGlobals"],
     "production": [
       "default",
       "!{projectRoot}/tsconfig.spec.json",
@@ -16,20 +13,12 @@
   },
   "targetDefaults": {
     "build": {
-      "dependsOn": [
-        "^build"
-      ],
-      "inputs": [
-        "production",
-        "^production"
-      ],
+      "dependsOn": ["^build"],
+      "inputs": ["production", "^production"],
       "cache": true
     },
     "test": {
-      "inputs": [
-        "default",
-        "^production"
-      ],
+      "inputs": ["default", "^production"],
       "cache": true
     },
     "e2e": {
@@ -37,31 +26,12 @@
     },
     "@angular/build:application": {
       "cache": true,
-      "dependsOn": [
-        "^build"
-      ],
-      "inputs": [
-        "production",
-        "^production"
-      ]
-    },
-    "@nx/eslint:lint": {
-      "cache": true,
-      "inputs": [
-        "default",
-        "^default",
-        "{workspaceRoot}/.eslintrc.json",
-        "{workspaceRoot}/.eslintignore",
-        "{workspaceRoot}/eslint.config.mjs",
-        "{workspaceRoot}/tools/eslint-rules/**/*"
-      ]
+      "dependsOn": ["^build"],
+      "inputs": ["production", "^production"]
     },
     "@angular/build:unit-test": {
       "cache": true,
-      "inputs": [
-        "default",
-        "^production"
-      ]
+      "inputs": ["default", "^production"]
     }
   },
   "plugins": [
@@ -76,6 +46,44 @@
       "options": {
         "targetName": "lint"
       }
+    },
+    {
+      "plugin": "@nx/eslint/plugin",
+      "options": {
+        "cwd": "workspaceRoot",
+        "targetName": "lint"
+      },
+      "include": [
+        "apps/administrador/**/*",
+        "apps/liquidacion/**/*",
+        "apps/novedades/**/*",
+        "apps/simulador-novedades/**/*",
+        "libs/feature-adicionales/**/*",
+        "libs/feature-anotador/**/*",
+        "libs/feature-bonos/**/*",
+        "libs/feature-cargos/**/*",
+        "libs/feature-cargos-clase/**/*",
+        "libs/feature-categorias/**/*",
+        "libs/feature-clases/**/*",
+        "libs/feature-codigos/**/*",
+        "libs/feature-consultas/**/*",
+        "libs/feature-contabilidad/**/*",
+        "libs/feature-control-periodo/**/*",
+        "libs/feature-designaciones/**/*",
+        "libs/feature-etec-asignaciones/**/*",
+        "libs/feature-limite-novedades/**/*",
+        "libs/feature-liquidacion/**/*",
+        "libs/feature-movimientos/**/*",
+        "libs/feature-personas/**/*",
+        "libs/feature-recibo-config/**/*",
+        "libs/feature-sedes/**/*",
+        "libs/feature-seguridad/**/*",
+        "libs/feature-usuarios/**/*",
+        "libs/novedades-menu/**/*",
+        "libs/shared-api/**/*",
+        "libs/ui-auth/**/*",
+        "libs/ui-layout/**/*"
+      ]
     }
   ],
   "analytics": false,
@@ -93,5 +101,8 @@
     "@nx/angular:component": {
       "style": "css"
     }
+  },
+  "affected": {
+    "legacy": true
   }
 }
