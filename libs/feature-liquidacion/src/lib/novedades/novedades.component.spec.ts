@@ -291,6 +291,45 @@ describe('NovedadesComponent', () => {
     expect(component.exito()).toBeNull();
   });
 
+  it('muestra el detalle de errores bloqueantes de la planilla sin declarar éxito', () => {
+    abrirPeriodo();
+    component.archivo.set(new File(['x'], 'novedades.xlsx'));
+
+    component.enviarArchivo('AAA');
+    httpMock.expectOne('/api/haberes/core/novedadfile/upload/2026/11/false').flush({
+      message: 'La planilla tiene 1 error bloqueante; no se cargó ninguna novedad.',
+      totalErrores: 1,
+      errores: [{
+        hoja: '87 OSDE',
+        fila: 9,
+        columna: 'importe',
+        legajoId: 2973,
+        codigoId: 87,
+        motivo: 'importe vacío'
+      }]
+    }, { status: 422, statusText: 'Unprocessable Entity' });
+
+    expect(component.error()).toBe('La planilla tiene 1 error bloqueante; no se cargó ninguna novedad.');
+    expect(component.erroresCarga()).toEqual([{
+      hoja: '87 OSDE',
+      fila: 9,
+      columna: 'importe',
+      legajoId: 2973,
+      codigoId: 87,
+      motivo: 'importe vacío'
+    }]);
+    expect(component.formatoErrorPlanilla(component.erroresCarga()[0]))
+      .toBe('Hoja 87 OSDE · fila 9 · importe (legajo 2973, código 87) → importe vacío');
+    expect(component.exito()).toBeNull();
+    expect(component.avisos()).toEqual([]);
+
+    component.erroresCarga.set([{
+      hoja: '87 OSDE', fila: 9, columna: 'importe', legajoId: null, codigoId: null, motivo: 'importe vacío'
+    }]);
+    component.onArchivoSeleccionado({ target: { files: [new File(['x'], 'otra.xlsx')] } } as unknown as Event);
+    expect(component.erroresCarga()).toEqual([]);
+  });
+
   it('agrupa los legajos inexistentes de los pendientes', () => {
     abrirPeriodo();
 

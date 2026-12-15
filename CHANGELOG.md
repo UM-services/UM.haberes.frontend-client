@@ -1,5 +1,16 @@
 # Changelog
 
+## [0.41.0] - 2026-12-15
+
+### Added
+
+- **feat(`feature-liquidacion`):** la carga de **Novedades** por planilla (`.xlsx`) muestra el detalle de los errores bloqueantes devueltos por `POST /api/haberes/core/novedadfile/upload` en un `422`: lista hoja, fila, columna, legajo y código (cuando existen) y motivo de cada error, y mantiene el mensaje general como cabecera. El detalle se limpia al seleccionar otro archivo y al iniciar una nueva operación. Se agregan los modelos `ErrorPlanilla` y `RespuestaErroresPlanilla` en `novedades.models.ts`.
+- **chore(`ci`):** se actualizan las versiones de las actions de `.github/workflows/generate-docs.yml`: `actions/checkout@v7`, `actions/setup-node@v7`, `actions/upload-pages-artifact@v5` y `actions/deploy-pages@v5`.
+
+### Tests
+
+- `novedades.component.spec.ts`: cubre la respuesta `422` con errores bloqueantes de la planilla, el formato del detalle con y sin legajo/código, que no se declare éxito ni avisos, y que el detalle se limpie al seleccionar un archivo nuevo.
+
 ## [0.40.1] - 2026-12-13
 
 ### Changed

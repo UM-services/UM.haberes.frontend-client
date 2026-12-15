@@ -80,7 +80,17 @@
     </div>
   }
   @if (error()) {
-    <div class="rounded border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700">{{ error() }}</div>
+    <div class="rounded border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700">
+      <p>{{ error() }}</p>
+      @if (erroresCarga().length > 0) {
+        <p class="font-semibold mt-2 mb-1">Detalle de errores de la planilla</p>
+        <ul class="list-disc pl-5 space-y-1">
+          @for (errorPlanilla of erroresCarga(); track $index) {
+            <li>{{ formatoErrorPlanilla(errorPlanilla) }}</li>
+          }
+        </ul>
+      }
+    </div>
   }
   @if (exito()) {
     <div class="rounded border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-700">{{ exito() }}</div>
