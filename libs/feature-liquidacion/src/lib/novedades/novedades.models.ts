@@ -84,6 +84,23 @@ export interface ArchivoNovedades {
   base64: string;
 }
 
+/** Error bloqueante de la planilla devuelto en el 422 de `novedadfile/upload`. */
+export interface ErrorPlanilla {
+  hoja: string;
+  fila: number;
+  columna: string;
+  legajoId: number | null;
+  codigoId: number | null;
+  motivo: string;
+}
+
+/** Cuerpo del 422 de `novedadfile/upload`. */
+export interface RespuestaErroresPlanilla {
+  message: string;
+  totalErrores: number;
+  errores: ErrorPlanilla[];
+}
+
 /** Resultado de `POST /novedadfile/transfer/{anho}/{mes}`. */
 export interface NovedadesTransferencia {
   /** Filas creadas en el período destino. */
