@@ -196,6 +196,36 @@ describe('LiquidacionIndividualComponent', () => {
     expect(component.exito()).toBe('Novedad guardada.');
   });
 
+  it('agrega una novedad con observaciones vacías como cadena vacía', () => {
+    component.seleccionarPersona(persona);
+    httpMock.expectOne(fichaUrl()).flush(fichaBase());
+
+    component.codigoSeleccionado.set({
+      codigoId: 18,
+      nombre: 'IMPORTE',
+      docente: null,
+      noDocente: null,
+      search: ''
+    });
+    component.importeTexto.set('1500.50');
+    component.observaciones.set('');
+
+    component.agregarNovedad();
+
+    const req = httpMock.expectOne(`${fichaUrl()}/novedad`);
+    expect(req.request.method).toBe('POST');
+    expect(req.request.body).toEqual({
+      codigoId: 18,
+      importe: 1500.5,
+      valor: null,
+      observaciones: '',
+      forzar: false
+    });
+    req.flush({ resultado: 'GUARDADA', mensaje: 'Novedad guardada.', novedad: null });
+
+    httpMock.expectOne(fichaUrl()).flush(fichaBase());
+  });
+
   it('muestra el mensaje del backend cuando la liquidación está bloqueada', () => {
     component.seleccionarPersona(persona);
     httpMock.expectOne(fichaUrl()).flush(fichaBase());
