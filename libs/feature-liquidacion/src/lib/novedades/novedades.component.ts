@@ -17,10 +17,12 @@ import { CodigoBusqueda } from '../liquidacion-individual/liquidacion-individual
 import { NovedadesService } from './novedades.service';
 import {
   AcreditacionPeriodo,
+  ErrorPlanilla,
   Novedad,
   NovedadPendiente,
   NovedadRequest,
-  NovedadesTransferencia
+  NovedadesTransferencia,
+  RespuestaErroresPlanilla
 } from './novedades.models';
 
 /**
@@ -88,6 +90,7 @@ export class NovedadesComponent implements OnInit, OnDestroy {
   stepByStep = signal<boolean>(false);
 
   avisos = signal<string[]>([]);
+  erroresCarga = signal<ErrorPlanilla[]>([]);
   error = signal<string | null>(null);
   exito = signal<string | null>(null);
   cargando = signal<boolean>(false);
@@ -451,6 +454,7 @@ export class NovedadesComponent implements OnInit, OnDestroy {
     const input = event.target as HTMLInputElement;
     this.archivo.set(input.files?.[0] ?? null);
     this.avisos.set([]);
+    this.erroresCarga.set([]);
   }
 
   subirArchivo(): void {
@@ -500,6 +504,7 @@ export class NovedadesComponent implements OnInit, OnDestroy {
         this.cargarPendientes();
       },
       error: (err: HttpErrorResponse) => {
+        this.erroresCarga.set(this.erroresPlanilla(err));
         this.error.set(this.mensajeHttp(err, 'No se pudo subir la planilla.'));
         this.procesando.set(false);
       }
@@ -660,6 +665,18 @@ export class NovedadesComponent implements OnInit, OnDestroy {
     return novedad.dependencia?.acronimo ?? novedad.dependencia?.nombre ?? '—';
   }
 
+  formatoErrorPlanilla(error: ErrorPlanilla): string {
+    const contexto: string[] = [];
+    if (error.legajoId !== null) {
+      contexto.push(`legajo ${error.legajoId}`);
+    }
+    if (error.codigoId !== null) {
+      contexto.push(`código ${error.codigoId}`);
+    }
+    const sufijo = contexto.length > 0 ? ` (${contexto.join(', ')})` : '';
+    return `Hoja ${error.hoja} · fila ${error.fila} · ${error.columna}${sufijo} → ${error.motivo}`;
+  }
+
   // --- Auxiliares ----------------------------------------------------------------------
 
   ngOnDestroy(): void {
@@ -746,6 +763,23 @@ export class NovedadesComponent implements OnInit, OnDestroy {
     this.error.set(null);
     this.exito.set(null);
     this.avisos.set([]);
+    this.erroresCarga.set([]);
+  }
+
+  private erroresPlanilla(error: HttpErrorResponse): ErrorPlanilla[] {
+    let cuerpo: unknown = error.error;
+    if (typeof cuerpo === 'string') {
+      try {
+        cuerpo = JSON.parse(cuerpo);
+      } catch {
+        return [];
+      }
+    }
+    if (!cuerpo || typeof cuerpo !== 'object') {
+      return [];
+    }
+    const errores = (cuerpo as Partial<RespuestaErroresPlanilla>).errores;
+    return Array.isArray(errores) ? errores : [];
   }
 
   private mensajeHttp(error: HttpErrorResponse, porDefecto: string): string {
