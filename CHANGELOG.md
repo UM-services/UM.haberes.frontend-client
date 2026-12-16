@@ -1,5 +1,15 @@
 # Changelog
 
+## [0.41.1] - 2026-12-15
+
+### Fixed
+
+- **fix(`feature-liquidacion`):** en **Liquidación Individual**, el alta de novedades envía `observaciones: ""` cuando el campo está vacío, en lugar de `null`, manteniendo el texto recortado cuando tiene contenido.
+
+### Tests
+
+- `liquidacion-individual.component.spec.ts`: cubre el `POST` de novedad con `observaciones` vacías enviadas como cadena vacía.
+
 ## [0.41.0] - 2026-12-15
 
 ### Added

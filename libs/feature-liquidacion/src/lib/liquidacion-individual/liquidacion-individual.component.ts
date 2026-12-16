@@ -385,7 +385,7 @@ export class LiquidacionIndividualComponent {
       codigoId: codigo.codigoId,
       importe: this.importeNumerico(),
       valor: this.valorSino(),
-      observaciones: this.observaciones().trim() || null,
+      observaciones: this.observaciones().trim(),
       forzar: this.forzar()
     };
     this.liquidacion.registrarNovedad(persona.legajoId, this.anho(), this.mes(), body,
