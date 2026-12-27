@@ -54,6 +54,7 @@ describe('ArchivoMasivoComponent', () => {
       job: vi.fn(),
       jobs: vi.fn().mockReturnValue(of([])),
       rechazos: vi.fn().mockReturnValue(of([])),
+      control: vi.fn().mockReturnValue(of(null)),
       descargar: vi.fn().mockReturnValue(of(new Blob(['x']))),
       reintentar: vi.fn(),
       ordenEstado: vi.fn().mockReturnValue(of(estadoVacio)),
@@ -96,6 +97,56 @@ describe('ArchivoMasivoComponent', () => {
     expect(component.salida()).toBe('T');
   });
 
+  it('muestra CCI tildado por defecto tanto en Santander como en Otros Bancos', () => {
+    expect(component.cci()).toBe(true);
+    fixture.componentRef.setInput('banco', 'otrosbancos');
+    fixture.detectChanges();
+    expect(component.cci()).toBe(true);
+  });
+
+  it('consulta el control de cobertura con los filtros seleccionados', () => {
+    const control = {
+      anho: 2026,
+      mes: 12,
+      filtros: { salida: 'T', dependenciaId: 0, codigoId: 0, cci: true, fechaPago: '2026-12-18' },
+      totalGeneral: { legajos: 2011, importe: 2738108250 },
+      totalExcluidos: { legajos: 0, importe: 0 },
+      cobertura: { completa: false, diferenciaLegajos: 1, diferenciaImporte: 440285 },
+      bancos: [],
+      faltantes: [
+        {
+          legajoId: 6191,
+          apellidoNombre: 'SANFURGO, Franco Nicolás',
+          documento: '40595504',
+          dependenciaId: 90,
+          salida: 'D',
+          importeNeto: 440285,
+          motivo: 'Sin CBU',
+          detalle: 'Sin CBU en 2026/12 ni historial en legajo_banco',
+          bancoSugerido: null,
+        },
+      ],
+    };
+    serviceStub['control'].mockReturnValue(of(control));
+    component.anho.set(2026);
+    component.mes.set(12);
+    component.fechaPago.set('2026-12-18');
+
+    component.analizarCobertura();
+
+    expect(serviceStub['control']).toHaveBeenCalledWith({
+      anho: 2026,
+      mes: 12,
+      fechaPago: '2026-12-18',
+      salida: 'T',
+      dependenciaId: 0,
+      codigoId: 0,
+      cci: true,
+    });
+    expect(component.control()?.faltantes[0].legajoId).toBe(6191);
+    expect(component.control()?.cobertura.diferenciaImporte).toBe(440285);
+  });
+
   it('crea el job con el body esperado y muestra rechazos al completar', () => {
     vi.useFakeTimers();
     try {
@@ -131,7 +182,7 @@ describe('ArchivoMasivoComponent', () => {
         salida: 'A',
         dependenciaId: 0,
         codigoId: 0,
-        cci: false,
+        cci: true,
       });
       expect(component.rechazos().length).toBe(1);
       expect(component.mensaje()).toContain('santander-2026-11.txt');
