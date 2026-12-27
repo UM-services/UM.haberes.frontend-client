@@ -4,6 +4,7 @@ export * from './lib/excluidos.service';
 export * from './lib/shared/descarga-archivo';
 export * from './lib/shared/periodo-nav/periodo-nav.component';
 export * from './lib/shared/rechazos-grid/rechazos-grid.component';
+export * from './lib/shared/control-cobertura-acreditacion/control-cobertura-acreditacion.component';
 export * from './lib/archivo-masivo/archivo-masivo.component';
 export * from './lib/archivo-individual/archivo-individual.component';
 export * from './lib/santander-masivo/santander-masivo.component';

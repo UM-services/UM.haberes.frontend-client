@@ -178,3 +178,71 @@ export interface Codigo {
   codigoId: number;
   nombre: string;
 }
+
+export interface ControlAcreditacionRequest {
+  anho: number;
+  mes: number;
+  fechaPago?: string;
+  salida?: string;
+  dependenciaId?: number;
+  codigoId?: number;
+  cci?: boolean;
+}
+
+export interface ControlResumen {
+  legajos: number;
+  importe: number;
+}
+
+export interface ControlJob {
+  jobId: string | null;
+  estado: EstadoArchivoAcreditacionJob | null;
+  completo: boolean;
+  cantidad: number | null;
+  total: number | null;
+  fechaPago: string | null;
+  finalizado: string | null;
+  nombreArchivo: string | null;
+}
+
+export interface ControlBanco {
+  banco: Banco;
+  esperado: ControlResumen;
+  generado: ControlJob | null;
+  diferencia: ControlResumen;
+}
+
+export interface ControlFaltante {
+  legajoId: number;
+  apellidoNombre: string;
+  documento: string | null;
+  dependenciaId: number | null;
+  salida: string | null;
+  importeNeto: number;
+  motivo: string;
+  detalle: string | null;
+  bancoSugerido: Banco | null;
+}
+
+export interface CoberturaControl {
+  completa: boolean;
+  diferenciaLegajos: number;
+  diferenciaImporte: number;
+}
+
+export interface ControlCoberturaAcreditacion {
+  anho: number;
+  mes: number;
+  filtros: {
+    salida: string;
+    dependenciaId: number;
+    codigoId: number;
+    cci: boolean;
+    fechaPago: string | null;
+  };
+  totalGeneral: ControlResumen;
+  totalExcluidos: ControlResumen;
+  cobertura: CoberturaControl;
+  bancos: ControlBanco[];
+  faltantes: ControlFaltante[];
+}

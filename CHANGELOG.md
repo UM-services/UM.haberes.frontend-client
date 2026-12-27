@@ -1,5 +1,22 @@
 # Changelog
 
+## [0.42.0] - 2026-12-27
+
+### Added
+
+- **feat(`feature-movimientos`):** la generación masiva de archivos bancarios incorpora el **Control de cobertura** (`ControlCoberturaAcreditacionComponent`): consulta `POST /core/acreditacion/archivo/control` con los filtros del período (fecha de pago, salida, dependencia, código y CCI), muestra el total general, el esperado generado por banco (Santander y Otros Bancos) con su diferencia, y lista los faltantes con legajo, apellido y nombre, documento, dependencia, salida, importe neto, motivo, detalle y banco sugerido, con exportación a CSV. Requiere el permiso `movimientos.acreditacion_control.consultar` y se refresca al completarse un job de generación.
+- **feat(`feature-movimientos`):** nuevos modelos `ControlAcreditacionRequest`, `ControlCoberturaAcreditacion`, `ControlResumen`, `ControlJob`, `ControlBanco`, `ControlFaltante` y `CoberturaControl` en `movimientos.models.ts`, y método `control(request)` en `AcreditacionArchivoService`.
+
+### Changed
+
+- **feat(`feature-movimientos`):** la modalidad **CCI** ahora es un checkbox visible y editable tanto para Santander como para Otros Bancos, tildado por defecto (`cci = true`), y se envía siempre con el valor elegido al crear el job y al consultar el control de cobertura (antes sólo se mostraba para Otros Bancos y por defecto era `false`).
+
+### Tests
+
+- `acreditacion-archivo.service.spec.ts`: cubre el `POST` a `/core/acreditacion/archivo/control`.
+- `archivo-masivo.component.spec.ts`: cubre el valor por defecto de CCI en ambos bancos, la consulta del control con los filtros seleccionados y el envío de `cci: true` en el alta del job.
+- `control-cobertura-acreditacion.component.spec.ts`: cubre la alerta de faltantes, el listado de bancos, la tabla de faltantes y la emisión de la acción de analizar.
+
 ## [0.41.1] - 2026-12-15
 
 ### Fixed
