@@ -153,17 +153,25 @@
         </select>
       </div>
 
-      @if (esOtrosBancos()) {
-        <div class="md:col-span-4">
-          <span class="um-label">Modalidad</span>
-          <label class="mt-2 flex items-center gap-2 text-sm text-um-text">
-            <input type="checkbox" [ngModel]="cci()" (ngModelChange)="cci.set($event)" />
-            Acreditar por CCI (acuerdo 03 / forma de pago 57)
-          </label>
-        </div>
-      }
+      <div class="md:col-span-4">
+        <span class="um-label">Modalidad</span>
+        <label class="mt-2 flex items-center gap-2 text-sm text-um-text">
+          <input type="checkbox" [ngModel]="cci()" (ngModelChange)="cci.set($event)" />
+          CCI
+          @if (esOtrosBancos()) {
+            <span class="text-um-muted">(acuerdo 03 / forma de pago 57)</span>
+          }
+        </label>
+      </div>
     </div>
   </div>
+
+  <lib-control-cobertura-acreditacion
+    [resultado]="control()"
+    [cargando]="controlCargando()"
+    [puedeConsultar]="puedeConsultarControl()"
+    (analizar)="analizarCobertura()"
+  />
 
   <div class="um-card">
     <div class="um-eyebrow mb-3">Universo por novedades del código</div>

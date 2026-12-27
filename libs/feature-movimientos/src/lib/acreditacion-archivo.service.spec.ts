@@ -133,4 +133,32 @@ describe('AcreditacionArchivoService', () => {
     expect(peticion.request.method).toBe('DELETE');
     peticion.flush(null);
   });
+
+  it('consulta el control de cobertura del período', () => {
+    service
+      .control({
+        anho: 2026,
+        mes: 12,
+        fechaPago: '2026-12-18',
+        salida: 'T',
+        dependenciaId: 0,
+        codigoId: 0,
+        cci: true,
+      })
+      .subscribe();
+
+    const peticion = httpMock.expectOne(`${base}/core/acreditacion/archivo/control`);
+    expect(peticion.request.method).toBe('POST');
+    expect(peticion.request.body.cci).toBe(true);
+    peticion.flush({
+      anho: 2026,
+      mes: 12,
+      filtros: { salida: 'T', dependenciaId: 0, codigoId: 0, cci: true, fechaPago: '2026-12-18' },
+      totalGeneral: { legajos: 1, importe: 440285 },
+      totalExcluidos: { legajos: 0, importe: 0 },
+      cobertura: { completa: false, diferenciaLegajos: 1, diferenciaImporte: 440285 },
+      bancos: [],
+      faltantes: [],
+    });
+  });
 });

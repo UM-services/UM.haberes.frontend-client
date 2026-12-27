@@ -9,6 +9,8 @@ import {
   ArchivoAcreditacionRequest,
   ArchivoAcreditacionResponse,
   Banco,
+  ControlAcreditacionRequest,
+  ControlCoberturaAcreditacion,
   OrdenPagoAcreditacionEstado,
   OrdenPagoAcreditacionRequest,
   PreparacionAcreditacion,
@@ -61,6 +63,10 @@ export class AcreditacionArchivoService {
 
   rechazos(jobId: string): Observable<RechazoAcreditacion[]> {
     return this.http.get<RechazoAcreditacion[]>(`${this.jobsUrl}/${jobId}/rechazos`);
+  }
+
+  control(request: ControlAcreditacionRequest): Observable<ControlCoberturaAcreditacion> {
+    return this.http.post<ControlCoberturaAcreditacion>(`${this.url}/control`, request);
   }
 
   descargar(jobId: string): Observable<Blob> {
