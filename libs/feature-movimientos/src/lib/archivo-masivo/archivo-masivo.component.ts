@@ -22,6 +22,7 @@ import {
   ArchivoAcreditacionJobRequest,
   Banco,
   Codigo,
+  ControlCoberturaAcreditacion,
   Dependencia,
   EstadoArchivoAcreditacionJob,
   EtapaArchivoAcreditacionJob,
@@ -30,6 +31,7 @@ import {
 } from '../movimientos.models';
 import { descargarBlob } from '../shared/descarga-archivo';
 import { PeriodoNavComponent } from '../shared/periodo-nav/periodo-nav.component';
+import { ControlCoberturaAcreditacionComponent } from '../shared/control-cobertura-acreditacion/control-cobertura-acreditacion.component';
 import { RechazosGridComponent } from '../shared/rechazos-grid/rechazos-grid.component';
 
 /**
@@ -47,6 +49,7 @@ import { RechazosGridComponent } from '../shared/rechazos-grid/rechazos-grid.com
     InputFechaComponent,
     PeriodoNavComponent,
     RechazosGridComponent,
+    ControlCoberturaAcreditacionComponent,
   ],
   templateUrl: './archivo-masivo.component.html',
 })
@@ -77,7 +80,7 @@ export class ArchivoMasivoComponent implements OnInit {
   codigos = signal<Codigo[]>([]);
   codigoId = signal<number | null>(null);
 
-  cci = signal(false);
+  cci = signal(true);
 
   generando = signal(false);
   eliminando = signal(false);
@@ -86,6 +89,8 @@ export class ArchivoMasivoComponent implements OnInit {
   historial = signal<ArchivoAcreditacionJob[]>([]);
   ordenEstado = signal<OrdenPagoAcreditacionEstado | null>(null);
   rechazos = signal<RechazoAcreditacion[]>([]);
+  control = signal<ControlCoberturaAcreditacion | null>(null);
+  controlCargando = signal(false);
   mensaje = signal<string | null>(null);
   error = signal<string | null>(null);
 
@@ -98,6 +103,9 @@ export class ArchivoMasivoComponent implements OnInit {
     () =>
       this.permisos.hasPermiso('movimientos.orden_pago.generar') &&
       (this.ordenEstado()?.bancos ?? []).some((banco) => banco.estado === 'COMPLETADO'),
+  );
+  readonly puedeConsultarControl = computed(() =>
+    this.permisos.hasPermiso('movimientos.acreditacion_control.consultar'),
   );
 
   readonly salida = computed(() => {
@@ -132,6 +140,7 @@ export class ArchivoMasivoComponent implements OnInit {
     this.mensaje.set(null);
     this.error.set(null);
     this.jobActivo.set(null);
+    this.control.set(null);
     this.cargarHistorial();
     this.cargarOrden();
   }
@@ -187,7 +196,7 @@ export class ArchivoMasivoComponent implements OnInit {
       salida: this.salida(),
       dependenciaId: this.dependenciaId() || 0,
       codigoId: this.soloCodigo() ? this.codigoId() ?? 0 : 0,
-      cci: this.esOtrosBancos() ? this.cci() : false,
+      cci: this.cci(),
     };
     this.service.crearJob(this.banco(), request).subscribe({
       next: (job) => this.seguirJob(job),
@@ -253,6 +262,33 @@ export class ArchivoMasivoComponent implements OnInit {
         error: (err: HttpErrorResponse) => {
           this.ordenGenerando.set(false);
           this.error.set(this.mensajeHttp(err, 'No se pudo generar la orden de pago.'));
+        },
+      });
+  }
+
+  analizarCobertura(): void {
+    if (!this.puedeConsultarControl()) {
+      return;
+    }
+    this.controlCargando.set(true);
+    this.service
+      .control({
+        anho: this.anho(),
+        mes: this.mes(),
+        fechaPago: this.fechaPago() || undefined,
+        salida: this.salida(),
+        dependenciaId: this.dependenciaId() || 0,
+        codigoId: this.soloCodigo() ? this.codigoId() ?? 0 : 0,
+        cci: this.cci(),
+      })
+      .subscribe({
+        next: (control) => {
+          this.control.set(control);
+          this.controlCargando.set(false);
+        },
+        error: (err: HttpErrorResponse) => {
+          this.controlCargando.set(false);
+          this.error.set(this.mensajeHttp(err, 'No se pudo consultar el control de cobertura.'));
         },
       });
   }
@@ -374,6 +410,7 @@ export class ArchivoMasivoComponent implements OnInit {
             this.cargarRechazos(actual.jobId);
             this.cargarHistorial();
             this.cargarOrden();
+            this.analizarCobertura();
           } else if (actual.estado === 'ERROR' || actual.estado === 'CANCELADO') {
             this.generando.set(false);
             this.error.set(actual.mensaje ?? 'No se pudo generar el archivo.');
